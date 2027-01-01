@@ -5,6 +5,7 @@ from statistics import median
 
 from . import islands
 from .parse import plain
+from .colombian import is_city
 from .spanish import PORTALS
 
 MIN_COMPARABLES = 5
@@ -28,7 +29,7 @@ def unique(listings):
 
 
 def zone_of(x):
-    """Postcode in Germany; in Spain the district, from "Piso en Patraix, Valencia", or the town on an island."""
+    """Postcode in Germany; in Spain and Colombia the district, from "Piso en Patraix, Valencia", or the town on an island."""
     if x["country"] == "DE":
         m = re.search(r"\((\d{5})\)", x["title"])
         return m and m[1]
@@ -37,6 +38,9 @@ def zone_of(x):
         if x["city"] in islands.ALL:
             return parts[-1].strip() if parts[-1].strip() != x["city"] or x["city"] == "Ibiza" else None
         return parts[-2].strip() if len(parts) > 1 else None
+    if x["country"] == "CO" and x["in_city"]:
+        m = re.fullmatch(r"(?:Casa|Apartamento) en ([^,]+), ([^,]+)", x["title"])
+        return m[1] if m and is_city(m[2], x["city"]) else None
     return None
 
 

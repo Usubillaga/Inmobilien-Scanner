@@ -1,8 +1,9 @@
+import time
 import json
 
 import pytest
 
-from inmoscan import german, parse, publish, scan, sources, spanish
+from inmoscan import colombian, german, parse, publish, scan, sources, spanish
 from inmoscan.app import create_app
 from inmoscan.data import CITIES, GUIDES
 from inmoscan.db import DB
@@ -419,7 +420,7 @@ def test_island_offers_compare_within_the_municipality():
 
 
 def test_only_due_places_are_scanned(monkeypatch):
-    monkeypatch.setattr(scan, "active", lambda: ([sources.Tavily(), sources.GERMAN, sources.SPANISH], []))
+    monkeypatch.setattr(scan, "active", lambda: ([sources.Tavily(), sources.GERMAN, sources.SPANISH, sources.COLOMBIAN], []))
     every = {f"{c}/{city}": 0 for c, names in CITIES.items() for city in names}
     now = 1_900_000_000
     day = 86400
@@ -464,3 +465,45 @@ def test_island_search_drops_the_mainland_and_rentals(monkeypatch):
     monkeypatch.setattr(sources.requests, "post", lambda *a, **k: Reply())
     monkeypatch.setattr(sources.time, "sleep", lambda s: None)
     assert [x["title"] for x in sources.SPANISH.search("ES", "Lanzarote", "apartment", 1)] == ["Piso en Arrecife"]
+
+
+def colombia(url, raw, city, kind="apartment"):
+    return [(x["price"], x["area"], x["rooms"], x["in_city"], x["title"]) for x in colombian.offers({"url": url, "raw_content": raw}, city, kind)]
+
+
+def test_fincaraiz_lists_name_offers_before_or_after_the_price():
+    url = "https://www.fincaraiz.com.co/venta/apartamentos/medellin/antioquia"
+    a = "$ 160.000.000\n\\+ $ 300.000 admin\n2 Habs. 1 Baño50 m²\n"
+    b = "$ 735.000.000\n2 Habs. 2 Baños100 m²\n"
+    na, nb = "Apartamento en venta en robledo, medellín\n", "Apartamento en venta en laureles, medellín\n"
+    want = [(160000000, 50, 2, True, "Apartamento en Robledo, Medellín"), (735000000, 100, 2, True, "Apartamento en Laureles, Medellín")]
+    assert colombia(url, "Apartamentos en Venta en Medellín\n" + a + na + "Lindo.\n" + b + nb, "Medellín") == want
+    assert colombia(url, "Apartamentos en Venta en Medellín\n" + na + "Lindo.\n" + a + nb + b, "Medellín") == want
+    assert colombia(url, a + b + na, "Medellín") == [want[1][:4] + ("Apartamento en Robledo, Medellín",)]  # the unnamed one is left out
+    assert colombia(url, a + "Apartamento en venta en niquía, bello\n", "Medellín")[0][3] is False
+    assert colombia(url, a + "Apartamento en arriendo en robledo, medellín\n", "Medellín") == []
+
+
+def test_fincaraiz_ads():
+    url = "https://fincaraiz.com.co/apartamento-en-venta-en-ciudad-jardin-cali/193376777"
+    own = "# Apartamento en Venta en Ciudad jardin, Cali\n\n3 Habs.\n\n5 Baños\n\n147 m²\n\n$ 850.000.000\n\nPrecio deVenta\n+ $ 650.000 administración\n"
+    assert colombia(url, own, "Cali") == [(850000000, 147, 3, True, "Apartamento en Ciudad jardin, Cali")]
+    text = ("# Apartamento en Venta en Las palmas, Medellín\nApartamento en Venta en Las palmas, Medellín es un Apartamento con 3 habitaciones, 2 baños y 100 m². "
+            "Fue ingresada el 3 de diciembre. El precio de Venta es de $ 1.100.000.000\n")
+    assert colombia(url, text, "Medellín") == [(1100000000, 100, 3, True, "Apartamento en Las palmas, Medellín")]
+
+
+def test_ciencuadras_and_properati():
+    raw = ("Valor de compra: $2,210,000,000\nApartamento en venta\nmedellín, el poblado, el diamante no. 2\n314.0 m2\nHabit. 5\nBaños 5\n"
+           "Haz tu oferta sobre este valor: $1,500,000,000\nCasa en venta\nmedellín, laureles\n229.0 m2\nHabit. 3\n")
+    assert colombia("https://www.ciencuadras.com/venta/medellin", raw, "Medellín") == [(2210000000, 314, 5, True, "Apartamento en El diamante no. 2, Medellín")]
+    block = "Casa en Venta en Cali\n$ 410.000.000\n{}, Valle del Cauca\n4 habitaciones 4 baños 117 m² Piscina\nAgencia\nPublicado 24 nov {}\n"
+    year = time.gmtime().tm_year
+    got = colombia("https://www.properati.com.co/s/cali/casa/venta", block.format("Lili, Cali", year) + block.format("Cali", year - 3), "Cali", "house")
+    assert got == [(410000000, 117, 4, True, "Casa en Lili, Cali")]
+
+
+def test_colombian_offers_compare_within_the_district():
+    rows = rate([listing(f"a{i}", 100000 + i * 1000, title="Casa en Lili, Cali", country="CO", city="Cali") for i in range(8)])
+    assert rows[0]["zone"] == "Lili"
+    assert publish.place({"country": "CO", "title": "Casa en Calle 5, Cali", "url": "x"}) == ("Cali", None)

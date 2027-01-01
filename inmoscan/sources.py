@@ -11,7 +11,7 @@ import requests
 from bs4 import BeautifulSoup
 from protego import Protego
 
-from . import german, islands, spanish
+from . import colombian, german, islands, spanish
 
 UA = "InmobilienScanner/1.0 (personal property search bot)"
 MAX_BYTES = 3_000_000
@@ -71,7 +71,7 @@ class Tavily:
     """Searches the open web; has a free monthly quota without a card."""
     name = "Tavily web search"
     env = ("TAVILY_API_KEY",)
-    countries = set(TERMS) - {"DE", "ES"}  # there it finds almost only result lists; see Portals
+    countries = set(TERMS) - {"DE", "ES", "CO"}  # there it finds almost only result lists; see Portals
     credits = 1
     names = {"DE": "germany", "ES": "spain", "AR": "argentina", "PY": "paraguay",
              "UY": "uruguay", "PA": "panama", "CO": "colombia"}
@@ -105,7 +105,7 @@ class Portals:
             r = requests.post("https://api.tavily.com/search", timeout=60,
                               headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"},
                               json={"query": self.query[kind].format(city if city in islands.ALL else f"{city}{self.suffix}"), "search_depth": "basic", "max_results": 20,
-                                    "country": self.index, "include_domains": [portal], "include_raw_content": "text"})
+                                    "country": self.index, "include_domains": portal.split(), "include_raw_content": "text"})
             time.sleep(0.7)
             found = [x for page in _json(r, self.name).get("results", []) if not _NOT_FOR_SALE.search(page.get("url") or "")
                      for x in self.offers(page, city, kind)]
@@ -121,6 +121,11 @@ GERMAN = Portals("Immowelt and Kleinanzeigen", "DE", "germany", ("immowelt.de", 
                  {"apartment": "Eigentumswohnung kaufen {}", "house": "Haus kaufen {}"}, german.offers)
 SPANISH = Portals("yaencontre, Idealista and pisos.com", "ES", "spain", spanish.PORTALS,
                   {"apartment": "piso en venta en {}", "house": "casa o chalet en venta en {}"}, spanish.offers, " capital")
+
+
+# One search for all three: each of Colombia's 32 capitals costs two credits.
+COLOMBIAN = Portals("Fincaraíz, Ciencuadras and Properati", "CO", "colombia", (" ".join(colombian.PORTALS),),
+                    {"apartment": "apartamentos en venta en {}", "house": "casas en venta en {}"}, colombian.offers)
 
 
 class Idealista:
@@ -292,6 +297,6 @@ def from_jsonld(html, base):
 
 def active():
     """(usable sources, sources that lack a key)"""
-    every = [Tavily(), GERMAN, SPANISH, Brave(), Idealista(), MercadoLibre(), Watch()]
+    every = [Tavily(), GERMAN, SPANISH, COLOMBIAN, Brave(), Idealista(), MercadoLibre(), Watch()]
     ready = [s for s in every if all(os.environ.get(k) for k in s.env) and s.countries]
     return ready, [s for s in every if s.env and s not in ready]

@@ -134,7 +134,7 @@ class Scanner:
             st["done"] += 1
         # Whether the results are fit to replace those of an earlier scan.
         st["complete"] = len(fx) > 1 and max(failed.values(), default=0) < 3 and all(
-            c in filled for c in countries if sum(c == country for country, _ in places) >= 3)
+            c in filled for c in countries if sum(c == country for country, _ in places) >= (1 if cities else 3))
         now = time.time()
         self.db.set("scanned", (self.db.get("scanned")[0] or {})
                     | {f"{c}/{city}": now for c, city in {(c, city) for _, c, city, _ in jobs} - broken})
@@ -143,7 +143,7 @@ class Scanner:
 def main():
     a = argparse.ArgumentParser(description="Scan now, without the web page (for cron).")
     a.add_argument("--countries", default=",".join(CITIES))
-    a.add_argument("--cities", help="only these cities, e.g. Erfurt,Gera")
+    a.add_argument("--cities", help="only these cities, e.g. Erfurt,Gera; with --due even if they are not due")
     a.add_argument("--due", metavar="PAGE", type=Path, help="only places whose results in this published page are due for renewal")
     a.add_argument("--credits", type=int, default=200, help="with --due: spend at most this many Tavily credits")
     a.add_argument("--max-eur", type=float, default=150_000)
@@ -160,7 +160,8 @@ def main():
         a.error("no source configured; see README (TAVILY_API_KEY is free to start)")
     places = None
     if o.due:
-        places = [p for p in due(read(o.due)["scanned"], o.credits, time.time()) if p[0] in countries]
+        places = ([(c, city) for c in countries for city in CITIES[c] if city in cities] if cities else
+                  [p for p in due(read(o.due)["scanned"], o.credits, time.time()) if p[0] in countries])
         if not places:
             return print("Nothing is due")
         countries = list(dict.fromkeys(c for c, _ in places))

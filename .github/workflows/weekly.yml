@@ -9,6 +9,9 @@ on:
         description: Scan what is due now (up to 200 Tavily credits). Off - only publish the saved page.
         type: boolean
         default: true
+      places:
+        description: Only these places now, e.g. Cali,Sylt. Empty - whatever is due.
+        type: string
   push:
     branches: [main]
     paths: [docs/**]
@@ -32,9 +35,10 @@ jobs:
       - run: pip install -r requirements.txt
       # Scans the places that are due and keeps the page's offers from all others.
       # An incomplete scan stops here, so the page stays as it is.
-      - run: python -m inmoscan.scan --db scan.db --due docs/index.html --credits 200
+      - run: python -m inmoscan.scan --db scan.db --due docs/index.html --credits 200 --cities "$PLACES"
         env:
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          PLACES: ${{ inputs.places }}
       - run: python -m inmoscan --db scan.db --export docs/index.html --public --keep docs/index.html
       # The weekly commit also keeps GitHub from pausing the schedule after 60 quiet days.
       - run: |
