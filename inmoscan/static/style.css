@@ -49,3 +49,4 @@ footer{color:var(--soft);font-size:.85rem;padding-top:24px;padding-bottom:32px}
 #results .city button{width:auto;min-height:36px;font-size:.875rem;background:var(--card);color:var(--accent);border-color:var(--line)}
 #status{scroll-margin-top:12px}
 #results .hide{align-self:end;width:auto;min-height:36px;font-size:.875rem;background:var(--card);color:var(--accent);border-color:var(--line)}
+#results .go{align-self:start;font-weight:600}

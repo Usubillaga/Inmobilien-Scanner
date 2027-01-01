@@ -69,6 +69,13 @@ function toggleHidden(id) {
   try { localStorage.setItem("hidden", JSON.stringify([...hidden])); } catch { /* storage blocked: lasts for this visit */ }
 }
 
+const direct = x => x.rating !== "overview" && !x.url.includes("#offer-");
+// Fincaraíz numbers its ads in order and answers withdrawn ones with a result list.
+const adNumber = x => Number(x.url.match(/fincaraiz\.com\.co\/[\w-]+-en-venta[\w-]*\/(\d+)$/)?.[1]) || null;
+let newest = 0;
+const OLD = 2e6;  // this far behind the newest ad; a guess, as ads carry no date
+const old = x => adNumber(x) && adNumber(x) < newest - OLD;
+
 // A web search for the same offer, for links that no longer work.
 function searchLink(x) {
   const house = x.type === "house";
@@ -95,7 +102,11 @@ function card(x) {
     li.append(el("p", t("Estrato unknown: the low price may only reflect the area."), "meta"));
   if (about(x)) li.append(el("p", about(x), "about"));
   if (x.total_eur) li.append(el("p", t("With purchase costs: about {a} to {b}", {a: money(hundreds(x.total_eur[0])), b: money(hundreds(x.total_eur[1]))}), "meta"));
-  if (x.url.includes("#offer-")) li.append(el("p", t("The link opens a results page. Look for this price and size there."), "meta"));
+  const go = el("a", t(direct(x) ? "Open the ad" : "Open the portal's list"), "go");
+  go.href = a.href; go.target = "_blank"; go.rel = "noopener noreferrer";
+  li.append(go);
+  if (x.url.includes("#offer-")) li.append(el("p", t("No direct link: look for this price and size in the list."), "meta"));
+  if (old(x)) li.append(el("p", t("Old ad: it may be withdrawn, and the portal may then show a list."), "meta"));
   const again = el("a", t("Link not working? Search for this offer"));
   again.href = searchLink(x); again.target = "_blank"; again.rel = "noopener noreferrer";
   const line = el("p", null, "meta");
@@ -195,7 +206,7 @@ function render() {
     (!f.place.value || f.place.value === `${x.country}/${x.city}`) &&
     (mine || (show === "leads" ? !x.price : x.price && (x.price_eur == null || (x.price_eur >= min && x.price_eur <= max)))) &&
     (show !== "good" || x.rating === "good"));
-  const list = found.filter(x => mine || !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length))
+  const list = found.filter(x => mine || !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length) && !(f.nolist.checked && (!direct(x) || old(x))))
     .sort(SORT[f.sort.value]);
   if (f.arrange.value || f.place.value || mine) {
     $("results").replaceChildren(...list.slice(0, shown).map(card));
@@ -203,7 +214,7 @@ function render() {
   } else $("results").replaceChildren(...grouped(list));
   if (!data.status?.running) {
     $("status").textContent = data.listings.length
-      ? t("{a} of {b} results match your filters.", {a: num(list.length), b: num(data.listings.length)}) + (found.length > list.length ? " " + t("Removed as suspicious or with a warning: {n}.", {n: num(found.length - list.length)}) : "") + (hidden.size && !mine ? " " + t("Hidden by you: {n}.", {n: num(data.listings.filter(x => hidden.has(idOf(x))).length)}) : "")
+      ? t("{a} of {b} results match your filters.", {a: num(list.length), b: num(data.listings.length)}) + (found.length > list.length ? " " + t("Removed by your choices above: {n}.", {n: num(found.length - list.length)}) : "") + (hidden.size && !mine ? " " + t("Hidden by you: {n}.", {n: num(data.listings.filter(x => hidden.has(idOf(x))).length)}) : "")
       : data.sources.length ? t("Nothing scanned yet. Press “Scan now”.")
       : t("No source is configured yet. Set TAVILY_API_KEY or BRAVE_API_KEY and restart; the README shows how. The buying guide below works without it.");
   }
@@ -254,6 +265,7 @@ async function load() {
   if (window.SNAPSHOT) $("scan").hidden = true;
   // The public page leaves out empty fields.
   data.listings = data.listings.map(x => ({risks: [], features: [], ...x}));
+  newest = data.listings.reduce((m, x) => Math.max(m, adNumber(x) || 0), 0);
   errors(data.status.errors);
   setLang(lang);
   if (data.status.running) poll();
