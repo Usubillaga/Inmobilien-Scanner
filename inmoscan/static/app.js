@@ -67,7 +67,7 @@ function render() {
     $("status").textContent = data.listings.length
       ? `${list.length} of ${data.listings.length} results match your filters.`
       : data.sources.length ? "Nothing scanned yet. Press “Scan now”."
-      : "No source is configured yet. Set BRAVE_API_KEY and restart; the README shows how. The buying guide below works without it.";
+      : "No source is configured yet. Set TAVILY_API_KEY or BRAVE_API_KEY and restart; the README shows how. The buying guide below works without it.";
   }
 }
 

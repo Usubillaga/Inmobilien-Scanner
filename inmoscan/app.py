@@ -56,7 +56,7 @@ def create_app(path, demo=False):
         if demo:
             return jsonify(error="Demo mode shows invented data and does not scan."), 409
         if not active()[0]:
-            return jsonify(error="No source configured. Set BRAVE_API_KEY and restart (see README)."), 409
+            return jsonify(error="No source configured. Set TAVILY_API_KEY or BRAVE_API_KEY and restart (see README)."), 409
         if not scanner.start(countries, max_eur):
             return jsonify(error="A scan is already running."), 409
         return jsonify(ok=True), 202

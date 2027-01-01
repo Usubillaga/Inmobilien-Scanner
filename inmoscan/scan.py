@@ -80,7 +80,7 @@ class Scanner:
             st["errors"].append("Exchange rates unavailable: only euro prices can be compared")
         jobs = [(s, c, city, kind) for c in countries for city in CITIES[c]
                 for kind in ("apartment", "house") for s in ready if c in s.countries]
-        jobs = jobs[:int(os.environ.get("MAX_QUERIES", 100))]
+        jobs = jobs[:int(os.environ.get("MAX_QUERIES", 150))]
         st["total"] = len(jobs)
         failed = {}
         for s, country, city, kind in jobs:
@@ -109,7 +109,7 @@ def main():
     if not countries:
         a.error("no known country; use " + ",".join(CITIES))
     if not active()[0]:
-        a.error("no source configured; see README (BRAVE_API_KEY is the main one)")
+        a.error("no source configured; see README (TAVILY_API_KEY is free to start)")
     s = Scanner(DB(o.db))
     s.run(countries, o.max_eur)
     print(f"{s.status['found']} results from {s.status['total']} searches")

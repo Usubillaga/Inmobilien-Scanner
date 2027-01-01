@@ -97,6 +97,21 @@ def test_robots_is_respected(monkeypatch):
         sources.Watch("none.json").fetch("http://127.0.0.1/")
 
 
+def test_tavily(monkeypatch):
+    sent = {}
+
+    class Answer(Resp):
+        def json(self):
+            return {"results": [{"url": "https://x.test/1", "title": "Casa en Luque", "content": "USD 90.000, 120 m²"}]}
+
+    monkeypatch.setenv("TAVILY_API_KEY", "k")
+    monkeypatch.setattr(sources.time, "sleep", lambda s: None)
+    monkeypatch.setattr(sources.requests, "post", lambda url, **k: sent.update(k, url=url) or Answer())
+    raw = list(sources.Tavily().search("PY", "Luque", "house", 1))[0]
+    assert sent["json"]["country"] == "paraguay" and "Luque" in sent["json"]["query"]
+    assert scan.normalise(raw, "PY", "Luque", "house", "t", FX)["price"] == 90000
+
+
 class Fake:
     name, env, countries = "Fake", (), {"DE", "ES"}
 
@@ -118,7 +133,7 @@ def test_scan_stores_results_and_reports_errors(tmp_path, monkeypatch):
 
 
 def test_web(tmp_path, monkeypatch):
-    for k in ("BRAVE_API_KEY", "IDEALISTA_KEY", "MELI_ACCESS_TOKEN"):
+    for k in ("TAVILY_API_KEY", "BRAVE_API_KEY", "IDEALISTA_KEY", "MELI_ACCESS_TOKEN"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.chdir(tmp_path)
     c = create_app(tmp_path / "a.db").test_client()

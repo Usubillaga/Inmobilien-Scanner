@@ -15,7 +15,7 @@ python -m inmoscan --demo          # invented listings, no key needed
 Open http://127.0.0.1:8000. For real results set at least one key and start without `--demo`:
 
 ```bash
-export BRAVE_API_KEY=...           # https://brave.com/search/api/
+export TAVILY_API_KEY=...          # https://app.tavily.com, free monthly quota, no card
 python -m inmoscan
 ```
 
@@ -25,13 +25,17 @@ To scan from cron, without the page: `python -m inmoscan.scan --countries ES,PY 
 
 | Source | Covers | Needs |
 |---|---|---|
+| Tavily web search | all seven countries | `TAVILY_API_KEY` (1,000 free credits a month, one per search) |
 | Brave web search | all seven countries | `BRAVE_API_KEY` (paid per search) |
 | Idealista API | Spain | `IDEALISTA_KEY`, `IDEALISTA_SECRET` (Idealista grants access on request) |
 | Mercado Libre API | Argentina, Uruguay, Colombia | `MELI_ACCESS_TOKEN` with search permission |
 | Watched pages | pages you choose | `watch.json`, see `watch.example.json` |
 
-A full scan makes one search per city and type, 64 with Brave alone. `MAX_QUERIES` (default 100)
+A full scan makes one search per city and type, 64 with one web search source. `MAX_QUERIES` (default 150)
 caps searches per scan. Cities are in `inmoscan/data.py`.
+
+DuckDuckGo is not included: it has no official API for full web results, only unofficial scrapers
+that get throttled. Google's Custom Search API closed to new customers, and Bing's was retired.
 
 ## Limits
 

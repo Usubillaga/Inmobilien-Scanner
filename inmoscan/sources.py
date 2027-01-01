@@ -64,6 +64,24 @@ class Brave:
             yield {"url": x.get("url"), "title": strip(x.get("title")), "snippet": strip(text)}
 
 
+class Tavily:
+    """Searches the open web; has a free monthly quota without a card."""
+    name = "Tavily web search"
+    env = ("TAVILY_API_KEY",)
+    countries = set(TERMS)
+    names = {"DE": "germany", "ES": "spain", "AR": "argentina", "PY": "paraguay",
+             "UY": "uruguay", "PA": "panama", "CO": "colombia"}
+
+    def search(self, country, city, kind, max_eur):
+        r = requests.post("https://api.tavily.com/search", timeout=30,
+                          headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"},
+                          json={"query": TERMS[country][kind].format(city=city), "search_depth": "basic",
+                                "topic": "general", "max_results": 20, "country": self.names[country]})
+        time.sleep(0.7)
+        for x in _json(r, self.name).get("results", []):
+            yield {"url": x.get("url"), "title": strip(x.get("title")), "snippet": strip(x.get("content"))}
+
+
 class Idealista:
     """Official API; access is granted by Idealista on request."""
     name = "Idealista API"
@@ -232,6 +250,6 @@ def from_jsonld(html, base):
 
 def active():
     """(usable sources, sources that lack a key)"""
-    every = [Brave(), Idealista(), MercadoLibre(), Watch()]
+    every = [Tavily(), Brave(), Idealista(), MercadoLibre(), Watch()]
     ready = [s for s in every if all(os.environ.get(k) for k in s.env) and s.countries]
     return ready, [s for s in every if s.env and s not in ready]
