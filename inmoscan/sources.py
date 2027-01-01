@@ -12,7 +12,7 @@ import requests
 from bs4 import BeautifulSoup
 from protego import Protego
 
-from . import colombian, german, islands, spanish
+from . import colombian, german, islands, links, spanish
 
 UA = "InmobilienScanner/1.0 (personal property search bot)"
 MAX_BYTES = 3_000_000
@@ -108,6 +108,9 @@ _NOT_FOR_SALE = re.compile(r"/alquiler/|/s-grundstuecke-garten/")
 class Portals:
     """Single portals through Tavily's index, not by reading the portals."""
     env = ("TAVILY_API_KEY",)
+    # As Markdown a page keeps its links, so an offer from a list gets its own address.
+    # Immowelt's lists have none, and Idealista's pages are single offers already.
+    text_only = {"immowelt.de", "idealista.com"}
 
     def __init__(self, name, country, index, portals, query, offers, suffix=""):
         self.pages, self.empty = Counter(), []
@@ -127,11 +130,14 @@ class Portals:
             r = requests.post("https://api.tavily.com/search", timeout=60,
                               headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"},
                               json={"query": self.query[kind].format(self.full(city)), "search_depth": "basic", "max_results": 20,
-                                    "country": self.index, "include_domains": portal.split(), "include_raw_content": "text"})
+                                    "country": self.index, "include_domains": portal.split(), "include_raw_content": "text" if portal in self.text_only else "markdown"})
             time.sleep(0.7)
             found = []
             for page in _json(r, self.name).get("results", []):
                 if not _NOT_FOR_SALE.search(page.get("url") or ""):
+                    if portal not in self.text_only:
+                        text, ads = links.split(page.get("raw_content") or "", page.get("url") or "")
+                        page |= {"raw_content": text, "ads": ads}
                     read = list(self.offers(page, city, kind))
                     found += read
                     site = (urlsplit(page.get("url") or "").hostname or "").removeprefix("www.")

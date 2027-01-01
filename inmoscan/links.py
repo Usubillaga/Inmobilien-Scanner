@@ -33,10 +33,9 @@ def split(markdown, base):
     return "".join(out), links
 
 
-def of(page, start, end, before=0):
-    """The address of the one offer that is linked within this part of the text, or up to `before` characters ahead of it."""
+def of(page, start, end):
+    """The address of the one offer that is linked within this part of the text, or None."""
     found = {u for a, b, u in page.get("ads", []) if a < end and b > start}
-    found = found or {u for a, b, u in page.get("ads", []) if start - before <= b <= start}
     return found.pop() if len(found) == 1 else None
 
 

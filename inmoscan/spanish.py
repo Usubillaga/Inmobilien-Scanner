@@ -30,6 +30,9 @@ _BLOCK = re.compile(r"edificio (?:completo|entero|en venta)|presentan? (?:en exc
 _YAENCONTRE = re.compile(
     rf"^(?:(?P<name>{_KINDS}[^\n€]{{0,40}}? en [^\n€]{{2,90}}?)\s+)?(?P<price>{_NUM}) ?€[^\n]*\n\s*(?:{_NUM} ?€[^\n]*\n\s*)?"
     rf"(?P<rooms>\d+) habs?\.\s*(?:\d+ ba[ñn](?:o|y)s?\s*)?(?P<area>{_NUM}) m²", re.M)
+# The same after the linked name of an offer, on pages that keep their links.
+_YAENCONTRE_CARD = re.compile(
+    rf"(?P<price>\d{{1,3}}(?:\.\d{{3}})+)\s*€(?!/)[^€]{{0,60}}?(?:{_NUM}\s*€[^€]{{0,40}}?)?(?P<rooms>\d+) habs?\b[^€]{{0,60}}?(?P<area>{_NUM}) m²")
 # The name comes before the size in lists and after it on an offer's own page.
 _PISOS_LIST = re.compile(
     rf"^(?P<price>{_NUM}) €[^\n]*\n\s*(?P<name>{_KINDS}[^\n€]*)\n\s*(?P<place>[^\n€]+)\n\s*(?:(?P<rooms>\d+) habs?\.\s*)?(?:\d+ baños?\s*)?(?P<area>{_NUM}) m²", re.M)
@@ -81,8 +84,15 @@ def _offers(page, city):
         part = re.search(r"/(?:barrio|distrito)-([^/?]+)", url)
         quarter = part and re.sub(r"\b(?!(?:de|del|la|las|el|los|y|i)\b)\w", lambda m: m[0].upper(), part[1].replace("-", " "))
         # Below this line follow offers from elsewhere.
-        for m, text in _split(_YAENCONTRE, raw.split("Te mostramos otros inmuebles")[0], own):
-            name = m["name"]
+        shown = raw.split("Te mostramos otros inmuebles")[0]
+        if page.get("ads") and not own:
+            found = [(m, _END.split(text[m.end():], maxsplit=1)[0], address, name) for address, name, text in links.cards(page | {"raw_content": shown})
+                     if (m := _YAENCONTRE_CARD.search(text))]
+        else:
+            found = [(m, text, None, m["name"]) for m, text in _split(_YAENCONTRE, shown, own)]
+        for m, text, address, name in found:
+            if address and not re.match(_KINDS, name):
+                name = None
             if own:
                 name = re.sub(r" en venta en ", " en ", re.split(r" · | - yaencontre", title)[0], count=1)
             if name:
@@ -96,7 +106,7 @@ def _offers(page, city):
                 name, inside = f"{'Piso' if here[1] == 'pisos' else 'Casa'} en {f'{quarter}, ' if quarter else ''}{place}", True
             else:
                 continue
-            yield _offer(url, m, name, text, inside, city, own, links.of(page, *m.span(), before=6))
+            yield _offer(url, m, name, text, inside, city, own, address)
             if own:  # what follows on the page are other offers
                 break
     elif "pisos.com/" in url:
