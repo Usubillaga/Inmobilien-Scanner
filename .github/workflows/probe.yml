@@ -1,0 +1,17 @@
+name: Link probe
+on:
+  push:
+    branches: [claude/gallant-bell-bx3iuu]
+    paths: [probe.py]
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - run: pip install -q -r requirements.txt
+      - run: python probe.py
+        env:
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
