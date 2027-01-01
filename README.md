@@ -24,6 +24,19 @@ To save the page and its results as one file: `python -m inmoscan --export resul
 To scan from cron, without the page: `python -m inmoscan.scan --countries ES,PY --max-eur 80000`.
 Add `--cities Erfurt,Gera` to spend credits on those cities only.
 
+## Public page and weekly scan
+
+`.github/workflows/weekly.yml` scans every Monday and publishes `docs/index.html` with GitHub Pages, in German,
+Spanish and English. Set it up once:
+
+1. Settings → Pages → Source: **GitHub Actions**.
+2. Settings → Secrets and variables → Actions → New repository secret: `TAVILY_API_KEY`.
+3. Actions → Weekly scan → Run workflow. Untick the scan to publish the saved page without spending credits.
+
+A scan uses about 100 Tavily credits, so about 430 a month. If it is incomplete, the run fails and the old page stays.
+The public page (`--export FILE --public`) shows facts and a short description built from keywords in the ad,
+never the ad's own text, and asks search engines not to index it.
+
 ## Sources
 
 | Source | Covers | Needs |

@@ -1,0 +1,120 @@
+"""Page texts in German and Spanish, looked up by the English text."""
+from .data import GUIDES
+from .guide_i18n import GUIDE
+
+UI = """
+Listings|Angebote|Ofertas
+Buying guide|Kaufratgeber|Guía de compra
+Demo mode: every listing below is invented.|Demo-Modus: Alle Angebote unten sind erfunden.|Modo demo: todas las ofertas de abajo son inventadas.
+This page collects flats and houses for sale in seven countries from public portals, compares the price per m² with similar offers and explains what buying involves. It sells nothing and has no link to the portals or sellers.|Diese Seite sammelt Wohnungen und Häuser zum Kauf in sieben Ländern aus öffentlichen Portalen, vergleicht den Preis pro m² mit ähnlichen Angeboten und erklärt, was beim Kauf zu beachten ist. Sie verkauft nichts und ist weder mit den Portalen noch mit den Verkäufern verbunden.|Esta página reúne pisos y casas en venta en siete países a partir de portales públicos, compara el precio por m² con ofertas parecidas y explica qué implica comprar. No vende nada y no tiene relación con los portales ni con los vendedores.
+Disclaimer:|Haftungsausschluss:|Aviso:
+Everything published here must be verified where it was published and on site: open the original ad, and check price, size, availability, ownership and local rules with the land registry and a notary or lawyer in the property's area. The data is read automatically and may be wrong, outdated or already sold. No guarantee, and no legal, tax or investment advice.|Alles hier Veröffentlichte muss dort geprüft werden, wo es veröffentlicht wurde, und vor Ort: Öffnen Sie die Originalanzeige und klären Sie Preis, Größe, Verfügbarkeit, Eigentum und örtliche Regeln beim Grundbuchamt und mit einem Notar oder Anwalt in der Region der Immobilie. Die Daten werden automatisch gelesen und können falsch, veraltet oder schon verkauft sein. Ohne Gewähr; keine Rechts-, Steuer- oder Anlageberatung.|Todo lo publicado aquí debe verificarse donde se publicó y en la zona del inmueble: abra el anuncio original y compruebe precio, superficie, disponibilidad, propiedad y normas locales en el registro y con un notario o abogado de la zona. Los datos se leen automáticamente y pueden ser erróneos, antiguos o de inmuebles ya vendidos. Sin garantía; no es asesoramiento legal, fiscal ni de inversión.
+Last scan: {date}|Letzter Scan: {date}|Último rastreo: {date}
+Countries|Länder|Países
+Type|Art|Tipo
+Flats and houses|Wohnungen und Häuser|Pisos y casas
+Flats|Wohnungen|Pisos
+Houses|Häuser|Casas
+Maximum price (€)|Höchstpreis (€)|Precio máximo (€)
+Sort by|Sortieren nach|Ordenar por
+Furthest below median|Am weitesten unter dem Median|Más por debajo de la mediana
+Lowest price|Niedrigster Preis|Precio más bajo
+Lowest price per m²|Niedrigster Preis pro m²|Precio por m² más bajo
+Newest found|Zuletzt gefunden|Encontrados más recientes
+Show|Anzeigen|Mostrar
+All with a price|Alle mit Preis|Todos con precio
+Good prices only|Nur gute Preise|Solo buenos precios
+No warning words|Ohne Warnwörter|Sin palabras de alerta
+Results without a price|Ergebnisse ohne Preis|Resultados sin precio
+Scan now|Jetzt scannen|Rastrear ahora
+Good price|Guter Preis|Buen precio
+means at least 20% below the median asking price per m² of at least five comparable listings found in that city, or in the same postcode where there are enough (Germany). It is not a valuation. At 50% or more below, suspect a mistake, a hidden problem or fraud.|heißt: mindestens 20 % unter dem Median der Angebotspreise pro m² von mindestens fünf vergleichbaren Angeboten in dieser Stadt oder, wenn es genug gibt, in derselben Postleitzahl (Deutschland). Das ist keine Wertermittlung. Ab 50 % darunter ist ein Fehler, ein verstecktes Problem oder Betrug zu vermuten.|significa al menos un 20 % por debajo de la mediana del precio pedido por m² de cinco o más ofertas comparables en esa ciudad o, si hay suficientes, en el mismo código postal (Alemania). No es una tasación. Con un 50 % o más por debajo, sospeche un error, un problema oculto o un fraude.
+Show more|Mehr anzeigen|Mostrar más
+Orientation, not legal or tax advice. Last reviewed {date}. Items marked “verify” are general knowledge we did not confirm with a source. Have a local lawyer or notary check every purchase.|Orientierung, keine Rechts- oder Steuerberatung. Zuletzt geprüft am {date}. Mit „prüfen“ markierte Punkte sind Allgemeinwissen, das wir nicht mit einer Quelle bestätigt haben. Lassen Sie jeden Kauf von einem Anwalt oder Notar vor Ort prüfen.|Orientación, no asesoramiento legal ni fiscal. Última revisión: {date}. Los puntos marcados «verificar» son conocimiento general que no confirmamos con una fuente. Haga revisar toda compra por un abogado o notario local.
+Before you pay anyone, in any country|Bevor Sie irgendjemandem Geld zahlen, in jedem Land|Antes de pagar a nadie, en cualquier país
+See the property yourself or send someone you chose.|Sehen Sie die Immobilie selbst an oder schicken Sie jemanden, den Sie ausgewählt haben.|Vea el inmueble en persona o envíe a alguien elegido por usted.
+Get the registry extract from the registry, not from the seller.|Holen Sie den Registerauszug beim Register, nicht beim Verkäufer.|Pida el extracto registral en el registro, no al vendedor.
+Check that the person selling is the registered owner or holds a valid power of attorney.|Prüfen Sie, ob der Verkäufer eingetragener Eigentümer ist oder eine gültige Vollmacht hat.|Compruebe que quien vende es el titular registrado o tiene un poder válido.
+Never send a reservation by money transfer service, crypto or to a private account abroad.|Senden Sie nie eine Reservierung per Geldtransferdienst, Krypto oder auf ein Privatkonto im Ausland.|Nunca envíe una reserva por servicios de envío de dinero, criptomonedas o a una cuenta particular en el extranjero.
+Budget purchase costs, repairs and yearly taxes, not only the price.|Planen Sie Nebenkosten, Reparaturen und jährliche Steuern ein, nicht nur den Preis.|Presupueste gastos de compra, reparaciones e impuestos anuales, no solo el precio.
+{a}–{b}% purchase costs|{a}–{b} % Kaufnebenkosten|{a}–{b} % de gastos de compra
+Requirements|Voraussetzungen|Requisitos
+Advice|Tipps|Consejos
+Warnings|Warnungen|Advertencias
+verify|prüfen|verificar
+Sources:|Quellen:|Fuentes:
+Search by hand:|Selbst suchen:|Buscar a mano:
+Official court auctions|Amtliche Zwangsversteigerungen|Subastas judiciales oficiales
+Official auctions (BOE)|Amtliche Versteigerungen (BOE)|Subastas oficiales (BOE)
+Exchange rates:|Wechselkurse:|Tipos de cambio:
+Listings belong to their portals; open the original before relying on any figure.|Die Angebote gehören ihren Portalen; öffnen Sie das Original, bevor Sie sich auf eine Zahl verlassen.|Las ofertas pertenecen a sus portales; abra el original antes de fiarse de cualquier cifra.
+Good price: {p}% below {of}|Guter Preis: {p} % unter {of}|Buen precio: {p} % por debajo de {of}
+Suspiciously cheap: {p}% below {of}|Verdächtig billig: {p} % unter {of}|Sospechosamente barato: {p} % por debajo de {of}
+{p}% below {of}|{p} % unter {of}|{p} % por debajo de {of}
+{p}% above {of}|{p} % über {of}|{p} % por encima de {of}
+median of {n} in the city|dem Median von {n} in der Stadt|la mediana de {n} en la ciudad
+median of {n} in postcode {z}|dem Median von {n} in der PLZ {z}|la mediana de {n} en el código postal {z}
+Not rated: may be outside the city|Nicht bewertet: eventuell außerhalb der Stadt|Sin valorar: puede estar fuera de la ciudad
+Portal results page|Ergebnisseite eines Portals|Página de resultados de un portal
+Not rated: too little data|Nicht bewertet: zu wenig Daten|Sin valorar: faltan datos
+Asking {v}|Angebotspreis {v}|Precio pedido: {v}
+{n} rooms|{n} Zimmer|Habitaciones: {n}
+With purchase costs: about {a} to {b}|Mit Nebenkosten: etwa {a} bis {b}|Con gastos de compra: de {a} a {b} aprox.
+The link opens a results page. Look for this price and size there.|Der Link öffnet eine Ergebnisseite. Suchen Sie dort nach diesem Preis und dieser Größe.|El enlace abre una página de resultados. Busque allí este precio y estos m².
+Rules: {c}|Regeln: {c}|Normas: {c}
+{a} of {b} results match your filters.|{a} von {b} Ergebnissen passen zu Ihren Filtern.|{a} de {b} resultados coinciden con sus filtros.
+Nothing scanned yet. Press “Scan now”.|Noch nichts gescannt. Klicken Sie auf „Jetzt scannen“.|Todavía no hay rastreo. Pulse «Rastrear ahora».
+No source is configured yet. Set TAVILY_API_KEY or BRAVE_API_KEY and restart; the README shows how. The buying guide below works without it.|Noch keine Quelle eingerichtet. Setzen Sie TAVILY_API_KEY oder BRAVE_API_KEY und starten Sie neu; die README zeigt wie. Der Kaufratgeber unten funktioniert auch ohne.|Aún no hay ninguna fuente. Defina TAVILY_API_KEY o BRAVE_API_KEY y reinicie; el README explica cómo. La guía de compra funciona sin ello.
+Scanning: {a} of {b} searches, {c} results so far.|Scan läuft: {a} von {b} Suchen, bisher {c} Ergebnisse.|Rastreando: {a} de {b} búsquedas, {c} resultados hasta ahora.
+The scanner is not responding. Is the Python program still running?|Der Scanner antwortet nicht. Läuft das Python-Programm noch?|El rastreador no responde. ¿Sigue activo el programa de Python?
+Choose at least one country.|Wählen Sie mindestens ein Land.|Elija al menos un país.
+Could not load the listings.|Die Angebote konnten nicht geladen werden.|No se pudieron cargar las ofertas.
+Flat in {p}|Wohnung in {p}|Piso en {p}
+House in {p}|Haus in {p}|Casa en {p}
+Flat, outside {c} or place unclear: {p}|Wohnung, außerhalb von {c} oder Ort unklar: {p}|Piso, fuera de {c} o lugar sin confirmar: {p}
+House, outside {c} or place unclear: {p}|Haus, außerhalb von {c} oder Ort unklar: {p}|Casa, fuera de {c} o lugar sin confirmar: {p}
+Flat, {c} or nearby|Wohnung, {c} oder Umgebung|Piso, {c} o alrededores
+House, {c} or nearby|Haus, {c} oder Umgebung|Casa, {c} o alrededores
+Results page: flats in {c}|Ergebnisseite: Wohnungen in {c}|Página de resultados: pisos en {c}
+Results page: houses in {c}|Ergebnisseite: Häuser in {c}|Página de resultados: casas en {c}
+The ad mentions: {f}.|Die Anzeige nennt: {f}.|El anuncio menciona: {f}.
+Built around {y}.|Baujahr etwa {y}.|Construido hacia {y}.
+vacant|leerstehend oder bezugsfrei|libre
+renovated|saniert oder renoviert|reformado
+listed building|Denkmalschutz|edificio protegido
+balcony|Balkon|balcón
+terrace|Terrasse|terraza
+garden|Garten|jardín
+garage or parking|Garage oder Stellplatz|garaje o aparcamiento
+lift|Aufzug|ascensor
+cellar or storage room|Keller oder Abstellraum|sótano o trastero
+fitted kitchen|Einbauküche|cocina equipada
+furnished|möbliert|amueblado
+pool|Pool|piscina
+sea or river view|Meer- oder Flussblick|vistas al mar o al río
+ground floor|Erdgeschoss|planta baja
+top floor|Dachgeschoss|última planta
+no agent commission|provisionsfrei|sin comisión
+Someone else keeps the right to live there or use it (usufruct / lifetime right).|Jemand anderes behält das Recht, dort zu wohnen oder es zu nutzen (Nießbrauch / Wohnrecht).|Otra persona conserva el derecho a vivir allí o usarlo (usufructo o derecho vitalicio).
+Occupied or not visitable: eviction can take years and is at your cost.|Besetzt oder nicht zu besichtigen: Eine Räumung kann Jahre dauern und geht auf Ihre Kosten.|Ocupado o no visitable: el desalojo puede tardar años y lo paga usted.
+Sold with a tenant: you may not be able to move in.|Wird vermietet verkauft: Sie können eventuell nicht einziehen.|Se vende con inquilino: quizá no pueda entrar a vivir.
+You buy the building but not the land, and pay ground rent.|Sie kaufen das Gebäude, nicht das Grundstück, und zahlen Erbbauzins.|Compra el edificio, no el suelo, y paga un canon por él.
+Possession or assigned rights only, not registered ownership.|Nur Besitz oder abgetretene Rechte, kein eingetragenes Eigentum.|Solo posesión o derechos cedidos, no propiedad inscrita.
+Auction or repossession: usually no warranty, often no viewing, deposit needed.|Versteigerung oder Bankverwertung: meist ohne Gewährleistung, oft ohne Besichtigung, Sicherheitsleistung nötig.|Subasta o embargo: normalmente sin garantía, a menudo sin visita, con depósito.
+A share of the property, not all of it.|Nur ein Anteil an der Immobilie, nicht die ganze.|Una parte del inmueble, no todo.
+Needs major work: get a builder's quote before comparing the price.|Größere Arbeiten nötig: Holen Sie ein Handwerkerangebot ein, bevor Sie den Preis vergleichen.|Necesita obras importantes: pida un presupuesto antes de comparar el precio.
+New or not built yet: developer and delay risk. Catalogue houses often exclude the plot.|Neu oder noch nicht gebaut: Bauträger- und Verzögerungsrisiko. Kataloghäuser sind oft ohne Grundstück.|Nuevo o sin construir: riesgo de la promotora y de retraso. Las casas de catálogo suelen excluir el terreno.
+Wording typical of advance-payment fraud. Do not send money.|Typische Formulierung von Vorkassebetrug. Überweisen Sie kein Geld.|Texto típico del fraude de pago por adelantado. No envíe dinero.
+"""
+
+
+def guide_texts(g):
+    yield from (g["name"], g["costs_note"], g["access"])
+    for key in ("requirements", "advice", "warnings", "sources"):
+        yield from (row[0] for row in g[key])
+
+
+TEXTS = {en: {"de": de, "es": es} for en, de, es in (line.split("|") for line in UI.strip().split("\n"))}
+for _code, _g in GUIDES.items():
+    for _en, _de, _es in zip(guide_texts(_g), GUIDE[_code]["de"], GUIDE[_code]["es"], strict=True):
+        TEXTS[_en] = {"de": _de, "es": _es}

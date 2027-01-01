@@ -34,8 +34,13 @@ button:disabled{opacity:.55;cursor:default}
 #more{width:auto;display:block;margin:0 auto}[hidden]{display:none!important}
 .rules,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
 .rules ol{margin:0;padding-left:22px}
-summary{cursor:pointer;font-weight:700;font-size:1.1rem}summary span{font-weight:400;font-size:.9rem;color:var(--soft);margin-left:8px}
+summary{cursor:pointer;font-weight:700;font-size:1.1rem}summary .name+span{font-weight:400;font-size:.9rem;color:var(--soft);margin-left:8px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:20px}
 .cols ul{margin:0;padding-left:18px}.cols li{margin-bottom:8px}.cols em,.note em{font-size:.8rem;color:var(--soft)}
 .warnings h3{color:var(--warn)}.links{font-size:.9rem}
 footer{color:var(--soft);font-size:.85rem;padding-top:24px;padding-bottom:32px}
+.intro{max-width:80ch;margin:20px 0 12px}
+.disclaimer{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:12px 16px;margin:0 0 8px;font-size:.9rem}
+#langs{display:flex;gap:6px}#langs button{width:auto;min-height:36px;padding:0 12px;font-size:.875rem;background:var(--card);color:var(--accent);border-color:var(--line)}
+#langs button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.about{margin:0;font-size:.9rem}

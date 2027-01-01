@@ -84,7 +84,7 @@ class Scanner:
                 for kind in ("apartment", "house") for s in ready if c in s.countries]
         jobs = jobs[:int(os.environ.get("MAX_QUERIES", 150))]
         st["total"] = len(jobs)
-        failed = {}
+        failed, filled = {}, set()
         for s, country, city, kind in jobs:
             if failed.get(s.name, 0) < 3:  # a source that keeps failing is dropped
                 try:
@@ -93,12 +93,15 @@ class Scanner:
                     rows = [r for r in rows if r]
                     self.db.save(rows)
                     st["found"] += len(rows)
+                    filled.update(r["country"] for r in rows)
                 except (SourceError, requests.RequestException, ValueError, KeyError) as e:
                     failed[s.name] = failed.get(s.name, 0) + 1
                     msg = str(e) if isinstance(e, SourceError) else f"{s.name}: {type(e).__name__}"
                     if msg not in st["errors"]:
                         st["errors"].append(msg)
             st["done"] += 1
+        # Whether the results are fit to replace those of an earlier scan.
+        st["complete"] = len(fx) > 1 and max(failed.values(), default=0) < 3 and filled >= set(countries)
 
 
 def main():
@@ -122,6 +125,8 @@ def main():
     print(f"{s.status['found']} results from {s.status['total']} searches")
     for e in s.status["errors"]:
         print("!", e)
+    if not s.status["complete"]:
+        raise SystemExit("Scan incomplete")
 
 
 if __name__ == "__main__":

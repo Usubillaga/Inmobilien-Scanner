@@ -1,0 +1,66 @@
+name: Weekly scan
+
+on:
+  schedule:
+    - cron: "23 3 * * 1"   # Mondays 03:23 UTC
+  workflow_dispatch:
+    inputs:
+      scan:
+        description: Scan now (about 100 Tavily credits). Off - only publish the saved page.
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: [docs/**]
+
+permissions: {}
+concurrency:
+  group: weekly-scan
+
+jobs:
+  scan:
+    if: github.event_name == 'schedule' || inputs.scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      # An incomplete scan stops here, so last week's page stays online.
+      - run: python -m inmoscan.scan --db scan.db
+        env:
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+      - run: python -m inmoscan --db scan.db --export docs/index.html --public
+      # The weekly commit also keeps GitHub from pausing the schedule after 60 quiet days.
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          git commit -m "Weekly scan"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+  publish:
+    needs: scan
+    if: ${{ !cancelled() && needs.scan.result != 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4

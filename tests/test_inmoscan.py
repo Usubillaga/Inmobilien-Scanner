@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from inmoscan import german, parse, scan, sources
+from inmoscan import german, parse, publish, scan, sources
 from inmoscan.app import create_app
 from inmoscan.data import CITIES, GUIDES
 from inmoscan.db import DB
@@ -258,3 +258,45 @@ def test_guides_are_complete():
 def test_every_german_city_has_postcodes():
     from inmoscan.data import CITIES
     assert set(CITIES["DE"]) == set(german.POSTCODES)
+
+
+def test_public_page_has_no_ad_text(tmp_path):
+    db = DB(tmp_path / "a.db")
+    db.save([listing("expose/1", 90000, title="Wohnung, Hauptstraße 9, Buer, Gelsenkirchen (45894)", country="DE", city="Gelsenkirchen",
+                     snippet="Traumhaft! Herr Muster 0177 123. Balkon, kein Aufzug, Baujahr 1968", rooms=2)])
+    html = create_app(tmp_path / "a.db").export(for_public=True)
+    assert "Muster" not in html and "Hauptstraße" not in html and 'content="noindex"' in html
+    assert '"features":["balcony"]' in html and '"year":1968' in html
+
+
+def test_place_drops_the_street():
+    x = {"url": "https://www.immowelt.de/suche/x", "country": "DE"}
+    assert publish.place(x | {"title": "Wohnung, Hauptstraße 9, Buer, Gelsenkirchen (45894)"}) == ("Buer, Gelsenkirchen", "45894")
+    assert publish.place(x | {"title": "Wohnung, 3 Geschosse · Buer, Gelsenkirchen (45894)"}) == ("Buer, Gelsenkirchen", "45894")
+
+
+def test_every_page_text_is_translated(tmp_path):
+    import re
+    from html import unescape
+    from pathlib import Path
+
+    from inmoscan.i18n import TEXTS
+    page = create_app(tmp_path / "a.db").test_client().get("/").text
+    shown = {unescape(t) for t in re.findall(r"<[^>]*\bdata-t\b[^>]*>([^<]*)<", page)}
+    js = (Path(scan.__file__).parent / "static/app.js").read_text("utf-8")
+    shown |= set(re.findall(r'(?<![\w.])t\("([^"]+)"', js)) | set(parse.RISK_TEXT.values()) | {n for n, _ in publish.FEATURES}
+    brands = {n for g in GUIDES.values() for n, _ in g["portals"]}
+    assert shown - set(TEXTS) <= brands
+    for en, other in TEXTS.items():
+        for text in other.values():
+            assert text and set(re.findall(r"{\w+}", en)) == set(re.findall(r"{\w+}", text)), en
+
+
+def test_scan_that_lost_a_country_is_incomplete(tmp_path, monkeypatch):
+    monkeypatch.setattr(scan, "active", lambda: ([Fake()], []))
+    monkeypatch.setattr(scan, "rates", lambda db: FX)
+    s = scan.Scanner(DB(tmp_path / "a.db"))
+    s.run(["DE"], 100000)
+    assert s.status["complete"]
+    s.run(["DE", "ES"], 100000)
+    assert not s.status["complete"]
