@@ -6,7 +6,8 @@ from urllib.parse import urljoin
 AD = re.compile(
     r"immowelt\.de/expose/[\w-]+|kleinanzeigen\.de/s-anzeige/[^/]+/\d+|yaencontre\.com/(?:venta|venda)/[\w-]+/inmueble-[\w-]+"
     r"|pisos\.com/comprar/[\w.-]+-\d+_\d+|idealista\.com/(?:\w\w/)?inmueble/\d+|fincaraiz\.com\.co/[\w-]+-en-venta[\w-]*/\d+"
-    r"|ciencuadras\.com/inmueble/[\w-]+-\d+|properati\.com\.co/detalle/[\w-]+")
+    r"|ciencuadras\.com/inmueble/[\w-]+-\d+|properati\.com\.co/detalle/[\w-]+"
+    r"|zonaprop\.com\.ar/propiedades/(?:clasificado/)?[\w-]+-\d+\.html|argenprop\.com/[\w-]+--\d+|mudafy\.com\.ar/[a-z]+/[\w-]+-\d{5,}")
 _TOKEN = re.compile(r"!\[[^\]]*\]\([^)]*\)|(\[)|\]\(<?([^)\s>]*)>?(?:\s+\"[^\"]*\")?\)|\\([\\`*_{}\[\]()#+.!|-])")
 
 
