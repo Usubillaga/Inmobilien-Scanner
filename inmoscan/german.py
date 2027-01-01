@@ -100,7 +100,7 @@ def _offers(page, city):
                 m = _KLEIN_CARD.search(text)
                 if m and not _NOT_A_HOME.search(name):
                     code = re.search(r"\b\d{5}\b", text[:m.start()])
-                    about = text[:m.start()].split(name, 1)[-1]
+                    about = text[:m.start()].split(name, 1)[-1] if name else text[:m.start()]  # a link may hold only a picture
                     yield _listed(url, m, name[:90].rstrip(" .") + (f" ({code[0]})" if code else ""), about, code and code[0], city, address)
             return
         listed = False

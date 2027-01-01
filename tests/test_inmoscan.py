@@ -719,3 +719,9 @@ def test_tavily_usage(monkeypatch):
     assert sources.tavily_usage() == (950, 1000)
     Answer.status_code = 500
     assert sources.tavily_usage() is None
+
+
+def test_kleinanzeigen_card_whose_link_has_no_text():
+    raw = "[](/s-anzeige/wohnung/3527840059-196-26492)\n\n30449 Hannover\n\nHelle Wohnung\n\n58 m² · 2 Zi.\n\n99.000 € VB\n"
+    x, = german.offers(markdown("https://www.kleinanzeigen.de/s-wohnung-kaufen/hannover/c196l3155", raw), "Hannover")
+    assert (x["price"], x["area"], x["in_city"]) == (99000, 58, True)
