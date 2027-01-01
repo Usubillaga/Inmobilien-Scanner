@@ -86,7 +86,7 @@ def place(x):
     if x["country"] == "ES" and any(p in x["url"] for p in PORTALS) and " en " in x["title"]:
         parts = [p.strip() for p in x["title"].split(" en ", 1)[1].split(",")][-2:]
         return ", ".join(p for p in parts if len(p) < 50 and not _STREET.search(p)), None
-    if x["country"] == "CO" and (m := re.fullmatch(r"(?:Casa|Apartamento) en ([^,]+(?:, [^,]+)*)", x["title"])):
+    if x["country"] in ("CO", "AR") and (m := re.fullmatch(r"(?:Casa|Apartamento|Departamento) en ([^,]+(?:, [^,]+)*)", x["title"])):
         return ", ".join(p for p in m[1].split(", ")[-2:] if len(p) < 50 and not _STREET.search(p)), None
     code = re.search(r"\((\d{5})\)", x["title"]) if x["country"] == "DE" else None
     names = []

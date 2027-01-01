@@ -42,6 +42,9 @@ def zone_of(x):
     if x["country"] == "CO" and x["in_city"]:
         m = re.fullmatch(r"(?:Casa|Apartamento) en ([^,]+), ([^,]+)", x["title"])
         return m[1] if m and is_city(m[2], x["city"]) else None
+    if x["country"] == "AR" and x["in_city"]:
+        m = re.fullmatch(r"(?:Casa|Departamento) en ([^,]+), ([^,]+)", x["title"])
+        return m[1] if m and m[2] == x["city"] else None
     return None
 
 

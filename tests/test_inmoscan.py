@@ -637,3 +637,30 @@ def test_the_day_an_offer_was_first_seen_is_kept():
     new = {"listings": [offer | {"url": "b", "area": 70, "seen": 110}, offer | {"url": "c", "price": 80000, "seen": 110}], "scanned": {"ES/Murcia": 110 * day}}
     got = merge(new, old, CITIES, 110 * day)["listings"]
     assert {x["url"]: x["seen"] for x in got} == {"b": 100, "c": 110, "m": 95}
+
+
+def test_argentine_lists():
+    from inmoscan import argentine
+    zona = "https://www.zonaprop.com.ar/departamentos-venta-cordoba-cb.html"
+    raw = ("## USD 75.000\n\n## $ 130.000 Expensas\n\n### 48 m² tot.2 amb.1 dorm.1 baño\n\n#### Chile 195\n\n#### Nueva Córdoba, Córdoba\n\n"
+           "## [Departamento renovado](/propiedades/clasificado/veclapin-depto-renovado-5512345.html)\n\nTexto\n\n"
+           "## USD 90.000\n\n### 60 m² tot.3 amb.2 dorm.1 baño\n\n#### Colón 1\n\n#### Centro, Córdoba\n\nSin enlace propio y con un texto largo.\n\n"
+           "[foto](/propiedades/clasificado/veclapin-otro-5599999.html)\n")
+    got = list(argentine.offers(markdown(zona, raw), "Córdoba"))
+    assert [(x["price"], x["currency"], x["area"], x["rooms"], x["title"], x["in_city"], x["url"].split("/")[-1], bool(x["entry"])) for x in got] == [
+        (75000, "USD", 48, 1, "Departamento en Nueva Córdoba, Córdoba", True, "veclapin-depto-renovado-5512345.html", False),
+        (90000, "USD", 60, 2, "Departamento en Centro, Córdoba", True, "departamentos-venta-cordoba-cb.html", True)]
+    # A page of the whole province: the town is not the capital.
+    away = markdown("https://www.zonaprop.com.ar/departamentos-venta-cordoba.html", raw.replace("Centro, Córdoba", "Villa Carlos Paz, Córdoba"))
+    assert [x["in_city"] for x in argentine.offers(away, "Córdoba")] == [True, False]
+
+    arg = "https://www.argenprop.com/departamentos/venta/rosario"
+    raw = ("[Mitre 100\n\nUSD 64.000\n\n\\+ $ 50.000 expensas\n\n* 41 m² cubie.\n* 1 dorm.\n\n## Lindo](/departamento-en-venta-en-centro-rosario-2-ambientes--18511181)\n")
+    x, = argentine.offers(markdown(arg, raw), "Rosario")
+    assert (x["price"], x["area"], x["rooms"], x["in_city"], x["url"].split("--")[1]) == (64000, 41, 1, True, "18511181")
+
+    mud = "https://mudafy.com.ar/venta/casas/mendoza-mendoza-capital"
+    raw = ("## [Casa en venta · Quinta Sección, Mendoza Capital](/casas/san-martin-100-casa-en-venta-820118)\n\nLinda casa de 3 dormitorios\n\nExpensas ARS 5.000\n\nUSD 150.000· USD 1.500/m²\n")
+    x, = argentine.offers(markdown(mud, raw), "Mendoza", "house")
+    assert (x["price"], x["area"], x["rooms"], x["title"], x["url"].split("-")[-1]) == (150000, 100, 3, "Casa en Quinta Sección, Mendoza", "820118")
+    assert not list(argentine.offers(markdown(mud, raw), "Mendoza"))

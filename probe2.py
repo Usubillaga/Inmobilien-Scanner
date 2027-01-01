@@ -21,3 +21,4 @@ for portal, query in JOBS:
                 nums = [int(n) for n in re.findall(r"(\d{2,3})(?:,\d+)? ?(?:m2|m²|mts)", x["snippet"])]
                 if nums: c["size in text"] += 1; c["size agrees"] += any(abs(n - x["area"]) <= 3 for n in nums)
     print("##", portal, dict(c), "usd/m2", round(median(per)) if per else None, "size", median(sizes) if sizes else None, qs.most_common(8), flush=True)
+

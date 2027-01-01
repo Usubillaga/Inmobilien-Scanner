@@ -12,7 +12,7 @@ import requests
 from bs4 import BeautifulSoup
 from protego import Protego
 
-from . import colombian, german, islands, links, spanish
+from . import argentine, colombian, german, islands, links, spanish
 
 UA = "InmobilienScanner/1.0 (personal property search bot)"
 MAX_BYTES = 3_000_000
@@ -86,7 +86,7 @@ class Tavily:
     """Searches the open web; has a free monthly quota without a card."""
     name = "Tavily web search"
     env = ("TAVILY_API_KEY",)
-    countries = set(TERMS) - {"DE", "ES", "CO"}  # there it finds almost only result lists; see Portals
+    countries = set(TERMS) - {"DE", "ES", "CO", "AR"}  # there it finds almost only result lists; see Portals
     credits = 1
     names = {"DE": "germany", "ES": "spain", "AR": "argentina", "PY": "paraguay",
              "UY": "uruguay", "PA": "panama", "CO": "colombia"}
@@ -120,6 +120,8 @@ class Portals:
 
     def full(self, city):
         """The place as it is searched for."""
+        if city in argentine.FULL:
+            return argentine.FULL[city]
         if city in colombian.DEPARTMENT:
             return f"{city}, {colombian.DEPARTMENT[city]}"
         return city if city in islands.ALL else city + self.suffix
@@ -145,7 +147,7 @@ class Portals:
                     if not read:
                         self.empty.append(page.get("url"))
             for x in sorted(found, key=lambda x: bool(x["entry"])):  # pages of their own first
-                if (city in islands.ALL or country == "CO") and not x["in_city"]:
+                if (city in islands.ALL or country in ("CO", "AR")) and not x["in_city"]:
                     continue  # small places fill up with offers from elsewhere
                 if (x["price"], x["area"]) not in seen:
                     seen.add((x["price"], x["area"]))
@@ -161,6 +163,11 @@ SPANISH = Portals("yaencontre, Idealista and pisos.com", "ES", "spain", spanish.
 # One search for all three: each of Colombia's 32 capitals costs two credits.
 COLOMBIAN = Portals("Fincaraíz, Ciencuadras and Properati", "CO", "colombia", (" ".join(colombian.PORTALS),),
                     {"apartment": "apartamentos en venta en {}", "house": "casas en venta en {}"}, colombian.offers)
+
+
+# Two credits per city as well. The city's full name keeps out the province of the same name.
+ARGENTINE = Portals("Zonaprop, Argenprop and Mudafy", "AR", "argentina", (" ".join(argentine.PORTALS),),
+                    {"apartment": "departamentos en venta en {}", "house": "casas en venta en {}"}, argentine.offers)
 
 
 class Idealista:
@@ -332,6 +339,6 @@ def from_jsonld(html, base):
 
 def active():
     """(usable sources, sources that lack a key)"""
-    every = [Tavily(), GERMAN, SPANISH, COLOMBIAN, Brave(), Idealista(), MercadoLibre(), Watch()]
+    every = [Tavily(), GERMAN, SPANISH, COLOMBIAN, ARGENTINE, Brave(), Idealista(), MercadoLibre(), Watch()]
     ready = [s for s in every if all(os.environ.get(k) for k in s.env) and s.countries]
     return ready, [s for s in every if s.env and s not in ready]

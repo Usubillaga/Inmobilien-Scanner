@@ -26,6 +26,7 @@ _MUDAFY = re.compile(
 # Only these pages or places are the city itself, not its province.
 CITY = {"Buenos Aires": r"capital federal|\bcaba\b|ciudad (?:autonoma )?de buenos aires", "Córdoba": r"cordoba,? capital|cordoba cb\b|nueva cordoba, cordoba$",
         "Rosario": r"\brosario\b", "Mendoza": r"mendoza,? capital|capital,? mendoza|ciudad de mendoza|mendoza, mendoza"}
+FULL = {"Buenos Aires": "Capital Federal (CABA), Buenos Aires", "Córdoba": "Córdoba Capital, Córdoba", "Rosario": "Rosario, Santa Fe", "Mendoza": "Mendoza Capital, Mendoza"}
 _BLOCK = re.compile(r"\b(?:en pozo|edificio (?:completo|entero)|en block|terreno|lote|cochera en venta|fideicomiso)\b", re.I)
 
 
@@ -54,8 +55,10 @@ def _offers(page, city):
 
 def _offer(page, m, text, end, here, city):
     g = m.groupdict()
-    # The link stands on the title, below the figures (Zonaprop) or around them (the others).
-    address = links.of(page, m.start(), m.end()) or links.of(page, m.start(), end)
+    address = links.of(page, m.start(), m.end())
+    if not address and "zonaprop." in page["url"]:
+        # There the link stands on the title, right below the figures. One further down may be the next offer's.
+        address = links.of(page, m.end(), min(end, m.end() + 12))
     slug = (address or "").split("/")[-1]
     words = f"{g.get('name') or ''} {slug} {page['url']}".lower()
     kind = re.search(r"casa(?=s?\b)|departamento|\bph\b|depto|monoambiente", words)
