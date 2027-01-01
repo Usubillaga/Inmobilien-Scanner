@@ -1,7 +1,6 @@
 """Single offers from yaencontre, Idealista and pisos.com pages, as text in Tavily's index.
 
-Like german.py: result lists are split, and an offer read from a list links to
-that list plus "#offer-...".
+Like german.py: result lists are split into their offers.
 """
 import hashlib
 import re

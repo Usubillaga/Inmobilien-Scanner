@@ -1,8 +1,8 @@
 """Single offers from Immowelt and Kleinanzeigen pages, as text in Tavily's index.
 
 Most indexed pages are result lists. They state price, size, rooms and postcode
-for every offer, so the list is split into its offers. An offer from a list has
-no address of its own: its link is the list page plus "#offer-...".
+for every offer, so the list is split into its offers. Where the index kept no
+link to an offer, as with Immowelt, its link is the list page plus "#offer-...".
 """
 import hashlib
 import re

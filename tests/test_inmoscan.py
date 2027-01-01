@@ -582,3 +582,48 @@ def test_links():
     for url, ok in (("https://www.facebook.com/groups/1", False), ("https://www.airbnb.com.co/x", False), ("https://www.booking.com/h", False),
                     ("https://www.fincaraiz.com.co/x", True), ("https://notfacebook.com/x", True)):
         assert usable(url) is ok
+
+
+def markdown(url, raw):
+    from inmoscan import links
+    text, ads = links.split(raw, url)
+    return {"url": url, "title": "", "raw_content": text, "ads": ads}
+
+
+def test_offers_from_lists_get_their_own_address():
+    from inmoscan import german, spanish
+    url = "https://www.fincaraiz.com.co/venta/apartamentos/medellin/antioquia"
+    raw = ("[![foto](https://x/1.jpg)\n\n$ 450.000.000\n\n\\+ $ 300.000 admin\n\n3 Habs.\n\n2 Baños\n\n96 m²\n\n## Apartamento en venta en belén rincón, medellín\n\nEstrato 4, balcón.]"
+           "(/apartamento-en-venta-en-belen-rincon-medellin/192219926)\n\n"
+           "[$ 500.000.000\n\n2 Habs.\n\n1 Baño\n\n70 m²\n\nLindo](https://www.fincaraiz.com.co/apartamento-en-venta-en-sabaneta/55)\n")
+    got = list(colombian.offers(markdown(url, raw), "Medellín"))
+    assert [(x["url"].split(".co/")[1], x["title"], x["in_city"], x["entry"]) for x in got] == [
+        ("apartamento-en-venta-en-belen-rincon-medellin/192219926", "Apartamento en Belén rincón, Medellín", True, None),
+        ("apartamento-en-venta-en-sabaneta/55", "Apartamento en sabaneta", False, None)]
+    assert got[0]["snippet"].startswith("Estrato 4")
+
+    url = "https://www.kleinanzeigen.de/s-wohnung-kaufen/leipzig/c196l4233"
+    raw = ("[![Bild](https://x/1.jpg)](/s-anzeige/helle-wohnung/111-196-1)\n\n04229 Plagwitz\n\n## [Helle Wohnung](/s-anzeige/helle-wohnung/111-196-1)\n\nSchön, kostet 5 € mehr.\n\n"
+           "58 m²\n·\n2 Zi.\n\n99.000 € VB\n\n[Zweite Wohnung](/s-anzeige/zweite/222-196-1)\n\n04103 Mitte\n\n70 m² · 3 Zi.\n\n150.000 €\n\n"
+           "[Ohne Größe](/s-anzeige/dritte/333-196-1)\n\n80.000 €\n")
+    got = list(german.offers(markdown(url, raw), "Leipzig"))
+    assert [(x["url"].split("/")[-1], x["price"], x["area"], x["title"], x["in_city"]) for x in got] == [
+        ("111-196-1", 99000, 58, "Helle Wohnung (04229)", True), ("222-196-1", 150000, 70, "Zweite Wohnung (04103)", True)]
+
+    url = "https://www.pisos.com/venta/pisos-murcia_capital"
+    raw = ("99.000 €\n\n[Piso en Calle Mayor](/comprar/piso-centro-11_22)\n\nCentro (Murcia Capital)\n\n3 habs.\n\n1 baño\n\n80 m²\n\nTexto\n\n"
+           "120.000 €\n\n[Piso en El Carmen](/comprar/piso-carmen-33_44)\n\nEl Carmen (Murcia Capital)\n\n2 habs.\n\n1 baño\n\n60 m²\n")
+    got = list(spanish.offers(markdown(url, raw), "Murcia"))
+    assert [(x["url"].split("/")[-1], x["price"]) for x in got] == [("piso-centro-11_22", 99000), ("piso-carmen-33_44", 120000)]
+
+    url = "https://www.yaencontre.com/venta/pisos/valencia"
+    raw = ("[Piso en Patraix, Valencia](/venta/piso/inmueble-1-2)\n\nNuevo\n\n149.000\xa0€\n\n~~160.000\xa0€~~ 7%\n\n3 habs. 1 baño 80 m²\n\nTexto\n\n"
+           "[Piso en Ruzafa, Valencia](/venta/piso/inmueble-3-4)\n\n200.000 €\n\n2 habs. 1 baño 70 m²\n")
+    got = list(spanish.offers(markdown(url, raw), "Valencia"))
+    assert [(x["url"].split("/")[-1], x["price"], x["area"], x["in_city"]) for x in got] == [("inmueble-1-2", 149000, 80, True), ("inmueble-3-4", 200000, 70, True)]
+
+
+def test_an_offer_between_two_links_keeps_the_list_address():
+    from inmoscan import links
+    page = {"ads": [(0, 5, "a"), (8, 12, "b")]}
+    assert links.of(page, 1, 3) == "a" and links.of(page, 6, 8) is None and links.of(page, 3, 9) is None
