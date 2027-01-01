@@ -219,12 +219,12 @@ function heading(tag, text, cls) {
 }
 
 function render() {
-  const f = form.elements, on = chosen(), min = Number(f.min.value) || 0, max = Number(f.max.value) || Infinity, show = f.show.value;
+  const f = form.elements, on = chosen(), min = Number(f.min.value) || 0, max = Number(f.max.value) || Infinity, maxCo = Number(f.maxco.value) || Infinity, show = f.show.value;
   const mine = show === "hidden";
   const found = data.listings.filter(x => on.includes(x.country) && mine === hidden.has(idOf(x)) && (!f.type.value || x.type === f.type.value) &&
     (!f.region.value || f.region.value === `${x.country}/${region(x)}`) &&
     (!f.place.value || f.place.value === `${x.country}/${x.city}`) &&
-    (mine || (show === "leads" ? !x.price : x.price && (x.price_eur == null || (x.price_eur >= min && x.price_eur <= max)))) &&
+    (mine || (show === "leads" ? !x.price : x.price && (x.price_eur == null || (x.price_eur >= min && x.price_eur <= (x.country === "CO" ? maxCo : max))))) &&
     (show !== "good" || x.rating === "good"));
   const list = found.filter(x => mine || !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length) && !(f.nowork.checked && needsWork(x)) && !(f.nolist.checked && !direct(x)) && !(f.noold.checked && old(x)))
     .sort(SORT[f.sort.value]);

@@ -26,6 +26,7 @@ Open the ad|Anzeige öffnen|Abrir el anuncio
 Open the portal's list|Liste des Portals öffnen|Abrir el listado del portal
 Old ad: it may be withdrawn, and the portal may then show a list.|Alte Anzeige: Sie kann zurückgezogen sein; das Portal zeigt dann eventuell eine Liste.|Anuncio antiguo: puede estar retirado, y entonces el portal puede mostrar un listado.
 Maximum price (€)|Höchstpreis (€)|Precio máximo (€)
+Maximum price in Colombia (€)|Höchstpreis in Kolumbien (€)|Precio máximo en Colombia (€)
 Sort by|Sortieren nach|Ordenar por
 Furthest below median|Am weitesten unter dem Median|Más por debajo de la mediana
 Lowest price|Niedrigster Preis|Precio más bajo
