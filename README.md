@@ -79,6 +79,7 @@ The index can be days or weeks old.
   its district is used if at least 3 ads name one and 75% agree; the page calls it "probably". Statements add up over scans.
 - Offers from result lists link to their own ad on Fincaraíz, Ciencuadras, pisos.com, Kleinanzeigen and partly yaencontre, as far as
   the index kept the link. Immowelt lists carry none: those offers link to the list, and the page says so.
+- "Newest first" uses the day a scan first saw the offer, then the ad number within its portal. Portals rarely give a date.
 - Links are not checked: portals refuse automated visits. Each offer also links to a web search for it.
 - Homes that may lie outside the city are shown but not rated: a village near Madrid is not a cheap Madrid flat.
 - "Good price" compares asking prices of at least five listings found for the same city and type,

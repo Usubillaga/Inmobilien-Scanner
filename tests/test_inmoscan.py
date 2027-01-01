@@ -627,3 +627,13 @@ def test_an_offer_between_two_links_keeps_the_list_address():
     from inmoscan import links
     page = {"ads": [(0, 5, "a"), (8, 12, "b")]}
     assert links.of(page, 1, 3) == "a" and links.of(page, 6, 8) is None and links.of(page, 3, 9) is None
+
+
+def test_the_day_an_offer_was_first_seen_is_kept():
+    from inmoscan.publish import merge
+    day = 86400
+    offer = {"country": "ES", "city": "Murcia", "type": "apartment", "price": 90000, "area": 70.2, "url": "a"}
+    old = {"listings": [dict(offer), offer | {"city": "Madrid", "url": "m", "seen": 95}], "scanned": {"ES/Murcia": 100 * day, "ES/Madrid": 100 * day}}
+    new = {"listings": [offer | {"url": "b", "area": 70, "seen": 110}, offer | {"url": "c", "price": 80000, "seen": 110}], "scanned": {"ES/Murcia": 110 * day}}
+    got = merge(new, old, CITIES, 110 * day)["listings"]
+    assert {x["url"]: x["seen"] for x in got} == {"b": 100, "c": 110, "m": 95}

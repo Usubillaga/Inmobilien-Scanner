@@ -20,7 +20,8 @@ Remove from the list|Aus der Liste entfernen|Quitar de la lista
 Suspiciously cheap (50% or more below the median)|Verdächtig billig (50 % oder mehr unter dem Median)|Sospechosamente baratas (50 % o más por debajo de la mediana)
 With a warning (occupied, auction, needs work …)|Mit Warnhinweis (vermietet, Versteigerung, sanierungsbedürftig …)|Con alerta (ocupada, subasta, para reformar…)
 Removed by your choices above: {n}.|Durch Ihre Auswahl oben entfernt: {n}.|Quitadas por las casillas de arriba: {n}.
-Without a direct link to the ad, or an old ad|Ohne direkten Link zur Anzeige oder alte Anzeige|Sin enlace directo al anuncio, o anuncio antiguo
+Without a direct link to the ad|Ohne direkten Link zur Anzeige|Sin enlace directo al anuncio
+Old ads, which may be withdrawn (Fincaraíz)|Alte Anzeigen, die zurückgezogen sein können (Fincaraíz)|Anuncios antiguos, que pueden estar retirados (Fincaraíz)
 Open the ad|Anzeige öffnen|Abrir el anuncio
 Open the portal's list|Liste des Portals öffnen|Abrir el listado del portal
 Old ad: it may be withdrawn, and the portal may then show a list.|Alte Anzeige: Sie kann zurückgezogen sein; das Portal zeigt dann eventuell eine Liste.|Anuncio antiguo: puede estar retirado, y entonces el portal puede mostrar un listado.
@@ -29,7 +30,8 @@ Sort by|Sortieren nach|Ordenar por
 Furthest below median|Am weitesten unter dem Median|Más por debajo de la mediana
 Lowest price|Niedrigster Preis|Precio más bajo
 Lowest price per m²|Niedrigster Preis pro m²|Precio por m² más bajo
-Newest found|Zuletzt gefunden|Encontrados más recientes
+Newest first|Neueste zuerst|Más recientes primero
+first seen {date}|zuerst gesehen am {date}|visto por primera vez el {date}
 Show|Anzeigen|Mostrar
 All with a price|Alle mit Preis|Todos con precio
 Good prices only|Nur gute Preise|Solo buenos precios

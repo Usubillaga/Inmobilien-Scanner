@@ -76,6 +76,24 @@ let newest = 0;
 const OLD = 2e6;  // this far behind the newest ad; a guess, as ads carry no date
 const old = x => adNumber(x) && adNumber(x) < newest - OLD;
 
+// Ads rarely state a date. What we know: the day a scan first saw the offer, and the
+// number of the ad, which grows over time within its portal. Numbers of different
+// portals cannot be compared, so each ad gets its rank among those of its portal.
+const SERIES = [/(fincaraiz)\.com\.co\/[\w-]+-en-venta[\w-]*\/(\d+)$/, /(kleinanzeigen)\.de\/s-anzeige\/[^/]+\/(\d+)/,
+  /(idealista)\.com\/(?:\w\w\/)?inmueble\/(\d+)/, /(yaencontre)\.com\/.*\/inmueble-\d+-(\d+)/];
+function rankAds() {
+  const series = new Map();
+  for (const x of data.listings) {
+    x.rank = -1;
+    const m = SERIES.map(r => x.url.match(r)).find(Boolean);
+    if (!m) continue;
+    if (!series.has(m[1])) series.set(m[1], []);
+    series.get(m[1]).push([Number(m[2]), x]);
+  }
+  for (const list of series.values()) list.sort((a, b) => a[0] - b[0]).forEach(([, x], i) => { x.rank = (i + 1) / list.length; });
+}
+const seen = x => x.seen ?? Math.floor(x.first_seen / 86400);
+
 // A web search for the same offer, for links that no longer work.
 function searchLink(x) {
   const house = x.type === "house";
@@ -120,7 +138,7 @@ function card(x) {
   const foot = el("div", null, "foot"), g = el("a", t("Rules: {c}", {c: t(names[x.country])}));
   g.href = `#guide-${x.country}`;
   const at = data.scanned?.[`${x.country}/${x.city}`];
-  foot.append(el("span", [new URL(x.url).hostname.replace(/^www\./, ""), at && t("Checked {date}", {date: day(at * 1000)})].filter(Boolean).join(" · "), "meta"), g);
+  foot.append(el("span", [new URL(x.url).hostname.replace(/^www\./, ""), at && t("Checked {date}", {date: day(at * 1000)}), seen(x) && t("first seen {date}", {date: day(seen(x) * 864e5)})].filter(Boolean).join(" · "), "meta"), g);
   li.append(foot);
   const gone = hidden.has(idOf(x)), b = el("button", t(gone ? "Show again" : "Hide"), "hide");
   b.type = "button"; b.dataset.id = idOf(x);
@@ -135,7 +153,7 @@ const SORT = {
   discount: (a, b) => doubtful(a) - doubtful(b) || (b.discount ?? -9) - (a.discount ?? -9),
   price: (a, b) => (a.price_eur ?? Infinity) - (b.price_eur ?? Infinity) || 0,
   m2: (a, b) => (a.eur_m2 ?? 1e12) - (b.eur_m2 ?? 1e12),
-  new: (a, b) => b.first_seen - a.first_seen,
+  new: (a, b) => seen(b) - seen(a) || b.rank - a.rank || SORT.discount(a, b),
 };
 const chosen = () => [...form.elements.country].filter(i => i.checked).map(i => i.value);
 
@@ -206,7 +224,7 @@ function render() {
     (!f.place.value || f.place.value === `${x.country}/${x.city}`) &&
     (mine || (show === "leads" ? !x.price : x.price && (x.price_eur == null || (x.price_eur >= min && x.price_eur <= max)))) &&
     (show !== "good" || x.rating === "good"));
-  const list = found.filter(x => mine || !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length) && !(f.nolist.checked && (!direct(x) || old(x))))
+  const list = found.filter(x => mine || !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length) && !(f.nolist.checked && !direct(x)) && !(f.noold.checked && old(x)))
     .sort(SORT[f.sort.value]);
   if (f.arrange.value || f.place.value || mine) {
     $("results").replaceChildren(...list.slice(0, shown).map(card));
@@ -265,6 +283,7 @@ async function load() {
   if (window.SNAPSHOT) $("scan").hidden = true;
   // The public page leaves out empty fields.
   data.listings = data.listings.map(x => ({risks: [], features: [], ...x}));
+  rankAds();
   newest = data.listings.reduce((m, x) => Math.max(m, adNumber(x) || 0), 0);
   errors(data.status.errors);
   setLang(lang);
