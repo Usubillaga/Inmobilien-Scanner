@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inmobilien-Scanner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<header>
+  <h1>Inmobilien-Scanner</h1>
+  <nav><a href="#listings">Listings</a><a href="#guide">Buying guide</a></nav>
+</header>
+{% if demo %}<p class="banner">Demo mode: every listing below is invented.</p>{% endif %}
+<main>
+<section id="listings">
+  <form id="filters">
+    <fieldset class="countries"><legend>Countries</legend>
+      {% for code, g in guides.items() %}
+      <label><input type="checkbox" name="country" value="{{ code }}" checked>{{ g.name }}</label>
+      {% endfor %}
+    </fieldset>
+    <div class="row">
+      <label>Type<select name="type"><option value="">Flats and houses</option><option value="apartment">Flats</option><option value="house">Houses</option></select></label>
+      <label>Maximum price (€)<input name="max" type="number" min="2000" step="1000" value="150000" inputmode="numeric"></label>
+      <label>Sort by<select name="sort"><option value="discount">Furthest below median</option><option value="price">Lowest price</option><option value="m2">Lowest price per m²</option><option value="new">Newest found</option></select></label>
+      <label>Show<select name="show"><option value="all">All with a price</option><option value="good">Good prices only</option><option value="clean">No warning words</option><option value="leads">Results without a price</option></select></label>
+      <button type="submit" id="scan">Scan now</button>
+    </div>
+  </form>
+  <p id="status" role="status"></p>
+  <ul id="errors"></ul>
+  <p class="note"><strong>Good price</strong> means at least 20% below the median asking price per m² of at least five comparable listings found in that city. It is not a valuation. At 50% or more below, suspect a mistake, a hidden problem or fraud.</p>
+  <ol id="results"></ol>
+  <button id="more" type="button" hidden>Show more</button>
+</section>
+
+<section id="guide">
+  <h2>Buying guide</h2>
+  <p class="note">Orientation, not legal or tax advice. Last reviewed {{ reviewed }}. Items marked <em>verify</em> are general knowledge we did not confirm with a source. Have a local lawyer or notary check every purchase.</p>
+  <div class="rules">
+    <h3>Before you pay anyone, in any country</h3>
+    <ol>
+      <li>See the property yourself or send someone you chose.</li>
+      <li>Get the registry extract from the registry, not from the seller.</li>
+      <li>Check that the person selling is the registered owner or holds a valid power of attorney.</li>
+      <li>Never send a reservation by money transfer service, crypto or to a private account abroad.</li>
+      <li>Budget purchase costs, repairs and yearly taxes, not only the price.</li>
+    </ol>
+  </div>
+  {% for code, g in guides.items() %}
+  <details id="guide-{{ code }}" {{ 'open' if loop.first }}>
+    <summary>{{ g.name }} <span>{{ g.costs[0] }}–{{ g.costs[1] }}% purchase costs</span></summary>
+    <p>{{ g.access }}</p>
+    <p>{{ g.costs_note }}</p>
+    <div class="cols">
+    {% for title, key in (('Requirements','requirements'),('Advice','advice'),('Warnings','warnings')) %}
+      <div class="{{ key }}"><h3>{{ title }}</h3><ul>
+      {% for text, checked in g[key] %}<li>{{ text }}{% if not checked %} <em>verify</em>{% endif %}</li>{% endfor %}
+      </ul></div>
+    {% endfor %}
+    </div>
+    <p class="links"><strong>Sources:</strong> {% for n, u in g.sources %}<a href="{{ u }}" target="_blank" rel="noopener">{{ n }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+    <p class="links"><strong>Search by hand:</strong> {% for n, u in g.portals %}<a href="{{ u }}" target="_blank" rel="noopener">{{ n }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>
+  </details>
+  {% endfor %}
+</section>
+</main>
+<footer>Exchange rates: <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>. Listings belong to their portals; open the original before relying on any figure.</footer>
+</body>
+</html>

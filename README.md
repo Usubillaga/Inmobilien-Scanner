@@ -1,2 +1,49 @@
 # Inmobilien-Scanner
-Inmobilien güngstig finden
+
+Immobilien günstig finden: a Python bot and local web page that search for flats and houses
+for sale in Germany, Spain, Argentina, Paraguay, Uruguay, Panama and Colombia, rate the
+prices, flag risky wording, and explain what buying involves in each country.
+
+## Start
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+python -m inmoscan --demo          # invented listings, no key needed
+```
+
+Open http://127.0.0.1:8000. For real results set at least one key and start without `--demo`:
+
+```bash
+export BRAVE_API_KEY=...           # https://brave.com/search/api/
+python -m inmoscan
+```
+
+To scan from cron, without the page: `python -m inmoscan.scan --countries ES,PY --max-eur 80000`
+
+## Sources
+
+| Source | Covers | Needs |
+|---|---|---|
+| Brave web search | all seven countries | `BRAVE_API_KEY` (paid per search) |
+| Idealista API | Spain | `IDEALISTA_KEY`, `IDEALISTA_SECRET` (Idealista grants access on request) |
+| Mercado Libre API | Argentina, Uruguay, Colombia | `MELI_ACCESS_TOKEN` with search permission |
+| Watched pages | pages you choose | `watch.json`, see `watch.example.json` |
+
+A full scan makes one search per city and type, 64 with Brave alone. `MAX_QUERIES` (default 100)
+caps searches per scan. Cities are in `inmoscan/data.py`.
+
+## Limits
+
+- No bot can search the entire internet. Results are what the search index and APIs return.
+- Portals such as ImmoScout24 and Idealista restrict scraping. The bot does not bypass logins,
+  captchas or blocks. Watched pages are read only where robots.txt allows; check each site's terms too.
+- Prices and sizes from web search are read from text and can be wrong or out of date. Open the listing.
+- "Good price" compares asking prices of at least five listings found for the same city and type.
+  It ignores district and condition, and it is not a valuation.
+- The guide is orientation, not legal advice. Items marked *verify* were not confirmed with a source.
+- The page is for your own computer. It has no login, so do not expose it to the internet.
+
+## Tests
+
+`pip install -r requirements-dev.txt && python -m pytest`

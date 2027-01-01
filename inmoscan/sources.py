@@ -1,0 +1,227 @@
+"""Where listings come from. Each source yields raw dicts and never stores anything."""
+import ipaddress
+import json
+import os
+import time
+from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
+from urllib.robotparser import RobotFileParser
+
+import requests
+from bs4 import BeautifulSoup
+
+UA = "InmobilienScanner/1.0 (personal property search bot)"
+MAX_BYTES = 3_000_000
+
+TERMS = {
+    "DE": {"apartment": "Eigentumswohnung kaufen {city} Kaufpreis € m² Zimmer", "house": "Haus kaufen {city} Kaufpreis € m² Einfamilienhaus"},
+    "ES": {"apartment": "piso en venta {city} precio € m² habitaciones", "house": "casa en venta {city} precio € m² habitaciones"},
+    "AR": {"apartment": "departamento en venta {city} Argentina USD m² ambientes", "house": "casa en venta {city} Argentina USD m² dormitorios"},
+    "PY": {"apartment": "departamento en venta {city} Paraguay USD Gs m² dormitorios", "house": "casa en venta {city} Paraguay USD Gs m² dormitorios"},
+    "UY": {"apartment": "apartamento en venta {city} Uruguay USD m² dormitorios", "house": "casa en venta {city} Uruguay USD m² dormitorios"},
+    "PA": {"apartment": "apartamento en venta {city} Panamá $ m² recámaras", "house": "casa en venta {city} Panamá $ m² recámaras"},
+    "CO": {"apartment": "apartamento en venta {city} Colombia $ m² habitaciones", "house": "casa en venta {city} Colombia $ m² habitaciones"},
+}
+
+
+class SourceError(Exception):
+    pass
+
+
+def clean_url(url):
+    """Canonical http(s) URL without tracking parameters, or None."""
+    p = urlsplit(url or "")
+    if p.scheme not in ("http", "https") or not p.hostname:
+        return None
+    q = [(k, v) for k, v in parse_qsl(p.query) if not k.lower().startswith(("utm_", "gclid", "fbclid"))]
+    return urlunsplit((p.scheme, p.netloc.lower(), p.path, urlencode(q), ""))
+
+
+def _json(resp, name):
+    if resp.status_code != 200:
+        raise SourceError(f"{name} answered HTTP {resp.status_code}")
+    return resp.json()
+
+
+class Brave:
+    """Searches the open web through Brave's independent index."""
+    name = "Brave web search"
+    env = ("BRAVE_API_KEY",)
+    countries = set(TERMS)
+    # Brave has no regional index for PY, UY, PA and CO.
+    regional = {"DE", "ES", "AR"}
+
+    def search(self, country, city, kind, max_eur):
+        r = requests.get("https://api.search.brave.com/res/v1/web/search", timeout=20,
+                         headers={"X-Subscription-Token": os.environ["BRAVE_API_KEY"], "Accept": "application/json"},
+                         params={"q": TERMS[country][kind].format(city=city), "count": 20,
+                                 "country": country if country in self.regional else "ALL",
+                                 "search_lang": "de" if country == "DE" else "es",
+                                 "freshness": "pm", "extra_snippets": "true"})
+        time.sleep(1.1)
+        for x in _json(r, self.name).get("web", {}).get("results", []):
+            text = " ".join([x.get("description") or "", *(x.get("extra_snippets") or [])])
+            yield {"url": x.get("url"), "title": strip(x.get("title")), "snippet": strip(text)}
+
+
+class Idealista:
+    """Official API; access is granted by Idealista on request."""
+    name = "Idealista API"
+    env = ("IDEALISTA_KEY", "IDEALISTA_SECRET")
+    countries = {"ES"}
+    centers = {"Madrid": "40.4168,-3.7038", "Valencia": "39.4699,-0.3763", "Alicante": "38.3452,-0.4810",
+               "Murcia": "37.9922,-1.1307", "Almería": "36.8340,-2.4637"}
+    _token = None
+
+    def search(self, country, city, kind, max_eur):
+        if city not in self.centers:
+            return
+        if not self._token:
+            r = requests.post("https://api.idealista.com/oauth/token", timeout=20,
+                              auth=(os.environ["IDEALISTA_KEY"], os.environ["IDEALISTA_SECRET"]),
+                              data={"grant_type": "client_credentials", "scope": "read"})
+            self._token = _json(r, self.name)["access_token"]
+        r = requests.post("https://api.idealista.com/3.5/es/search", timeout=20,
+                          headers={"Authorization": f"Bearer {self._token}"},
+                          data={"center": self.centers[city], "distance": 15000, "operation": "sale",
+                                "propertyType": "homes", "maxItems": 50, "maxPrice": int(max_eur),
+                                "order": "publicationDate", "sort": "desc",
+                                **({"chalet": "true"} if kind == "house" else {"flat": "true"})})
+        time.sleep(1.1)
+        for x in _json(r, self.name).get("elementList", []):
+            yield {"url": x.get("url"), "title": f"{x.get('propertyType', kind)} {x.get('address', city)}",
+                   "snippet": x.get("description") or "", "price": x.get("price"), "currency": "EUR",
+                   "area": x.get("size"), "rooms": x.get("rooms")}
+
+
+class MercadoLibre:
+    """Official API; the token must be allowed to use the search resource."""
+    name = "Mercado Libre API"
+    env = ("MELI_ACCESS_TOKEN",)
+    sites = {"AR": "MLA", "UY": "MLU", "CO": "MCO"}
+    countries = set(sites)
+
+    def search(self, country, city, kind, max_eur):
+        site = self.sites[country]
+        word = "casa" if kind == "house" else "departamento" if country == "AR" else "apartamento"
+        r = requests.get(f"https://api.mercadolibre.com/sites/{site}/search", timeout=20,
+                         headers={"Authorization": f"Bearer {os.environ['MELI_ACCESS_TOKEN']}"},
+                         params={"category": f"{site}1459", "q": f"{word} venta {city}", "limit": 50})
+        time.sleep(0.5)
+        for x in _json(r, self.name).get("results", []):
+            at = {a.get("id"): a.get("value_name") or "" for a in x.get("attributes", [])}
+            if "alquiler" in at.get("OPERATION", "").lower() or "arriendo" in at.get("OPERATION", "").lower():
+                continue
+            yield {"url": x.get("permalink"), "title": x.get("title") or "",
+                   "snippet": " ".join(filter(None, (at.get("COVERED_AREA") or at.get("TOTAL_AREA"),
+                                                     at.get("BEDROOMS") and at["BEDROOMS"] + " dormitorios"))),
+                   "price": x.get("price"), "currency": x.get("currency_id")}
+
+
+class Watch:
+    """Reads result pages you list in watch.json, if the site's robots.txt allows it."""
+    name = "Watched pages"
+    env = ()
+
+    def __init__(self, path="watch.json"):
+        p = Path(path)
+        self.pages = json.loads(p.read_text("utf-8")) if p.exists() else []
+        self.countries = {x["country"] for x in self.pages}
+        self._robots = {}
+
+    def search(self, country, city, kind, max_eur):
+        for p in self.pages:
+            if (p["country"], p["city"], p["type"]) == (country, city, kind):
+                html, base = self.fetch(p["url"])
+                yield from from_jsonld(html, base)
+
+    def allowed(self, url):
+        p = urlsplit(url)
+        root = f"{p.scheme}://{p.netloc}"
+        if root not in self._robots:
+            rp = RobotFileParser()
+            try:
+                r = requests.get(root + "/robots.txt", headers={"User-Agent": UA}, timeout=15)
+            except requests.RequestException as e:
+                raise SourceError(f"{p.hostname}: robots.txt unreachable, page skipped") from e
+            if r.status_code == 200:
+                rp.parse(r.text.splitlines())
+            elif 400 <= r.status_code < 500 and r.status_code not in (401, 403, 429):
+                rp.allow_all = True
+            else:
+                rp.disallow_all = True
+            self._robots[root] = rp
+        rp = self._robots[root]
+        time.sleep(min(float(rp.crawl_delay(UA) or 2), 30))
+        return rp.can_fetch(UA, url)
+
+    def fetch(self, url):
+        for _ in range(4):
+            host = urlsplit(url).hostname or ""
+            if not clean_url(url) or host == "localhost" or _is_ip(host):
+                raise SourceError("Watched page is not a public web address")
+            if not self.allowed(url):
+                raise SourceError(f"{host}: robots.txt does not allow this page")
+            r = requests.get(url, headers={"User-Agent": UA}, timeout=20, allow_redirects=False, stream=True)
+            if r.is_redirect:
+                url = urljoin(url, r.headers["Location"])
+                continue
+            if r.status_code != 200:
+                raise SourceError(f"{host} answered HTTP {r.status_code}")
+            body = b""
+            for chunk in r.iter_content(65536):
+                body += chunk
+                if len(body) > MAX_BYTES:
+                    break
+            return body, url
+        raise SourceError("Too many redirects")
+
+
+def _is_ip(host):
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
+
+
+def strip(html):
+    return BeautifulSoup(html or "", "html.parser").get_text(" ", strip=True)
+
+
+def from_jsonld(html, base):
+    """Listings that a page publishes as schema.org data."""
+    for tag in BeautifulSoup(html, "html.parser").find_all("script", type="application/ld+json"):
+        try:
+            stack = [json.loads(tag.string or "")]
+        except ValueError:
+            continue
+        while stack:
+            x = stack.pop()
+            if isinstance(x, list):
+                stack.extend(x)
+            if not isinstance(x, dict):
+                continue
+            offer = x.get("offers")
+            offer = offer[0] if isinstance(offer, list) and offer else offer
+            if isinstance(offer, dict) and offer.get("price") and x.get("name"):
+                url = x.get("url") or offer.get("url")
+                size = x.get("floorSize")
+                try:
+                    amount = float(offer["price"])
+                except (TypeError, ValueError):
+                    amount = None
+                if isinstance(url, str):
+                    yield {"url": urljoin(base, url), "title": strip(str(x["name"])),
+                           "snippet": strip(str(x.get("description") or "")), "price": amount,
+                           "currency": offer.get("priceCurrency"),
+                           "area": size.get("value") if isinstance(size, dict) else None}
+            else:
+                stack.extend(v for v in x.values() if isinstance(v, (dict, list)))
+
+
+def active():
+    """(usable sources, sources that lack a key)"""
+    every = [Brave(), Idealista(), MercadoLibre(), Watch()]
+    ready = [s for s in every if all(os.environ.get(k) for k in s.env) and s.countries]
+    return ready, [s for s in every if s.env and s not in ready]
