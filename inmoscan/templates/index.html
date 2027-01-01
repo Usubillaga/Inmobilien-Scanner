@@ -27,9 +27,11 @@
       {% endfor %}
     </fieldset>
     <div class="row">
-      <label><span data-t>Place</span><select name="place"><option value="" data-t>All places</option></select></label>
+      <label><span data-t>State or region</span><select name="region"><option value="" data-t>All states</option></select></label>
+      <label><span data-t>City or island</span><select name="place"><option value="" data-t>All places</option></select></label>
       <label><span data-t>Type</span><select name="type"><option value="" data-t>Flats and houses</option><option value="apartment" data-t>Flats</option><option value="house" data-t>Houses</option></select></label>
       <label><span data-t>Maximum price (€)</span><input name="max" type="number" min="2000" step="1000" value="150000" inputmode="numeric"></label>
+      <label><span data-t>Arrange</span><select name="arrange"><option value="" data-t>By state and city</option><option value="list" data-t>All in one list</option></select></label>
       <label><span data-t>Sort by</span><select name="sort"><option value="discount" data-t>Furthest below median</option><option value="price" data-t>Lowest price</option><option value="m2" data-t>Lowest price per m²</option>{% if not public %}<option value="new" data-t>Newest found</option>{% endif %}</select></label>
       <label><span data-t>Show</span><select name="show"><option value="all" data-t>All with a price</option><option value="good" data-t>Good prices only</option><option value="clean" data-t>No warning words</option><option value="leads" data-t>Results without a price</option></select></label>
       <button type="submit" id="scan" data-t>Scan now</button>
@@ -37,7 +39,7 @@
   </form>
   <p id="status" role="status"></p>
   <ul id="errors"></ul>
-  <p class="note"><strong data-t>Good price</strong> <span data-t>means at least 20% below the median asking price per m² of at least five comparable listings found in that city, or in the same postcode (Germany) or district (Spain and Colombia; on islands the municipality) where there are enough. In Colombia, ads that state their estrato are compared within it. Offers that are cheap for a stated reason, such as occupied homes, auctions or ground rent, do not count as good prices. It is not a valuation. At 50% or more below, suspect a mistake, a hidden problem or fraud.</span></p>
+  <p class="note"><strong data-t>Good price</strong> <span data-t>means at least 20% below the median asking price per m² of at least five comparable listings found in that city, or in the same postcode (Germany) or district (Spain and Colombia; on islands the municipality) where there are enough. In Colombia, offers are compared within their estrato where the ad states it or at least three ads from the same district agree on it. Offers that are cheap for a stated reason, such as occupied homes, auctions or ground rent, do not count as good prices. It is not a valuation. At 50% or more below, suspect a mistake, a hidden problem or fraud.</span></p>
   <ol id="results"></ol>
   <button id="more" type="button" hidden data-t>Show more</button>
 </section>

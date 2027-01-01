@@ -6,6 +6,7 @@ knowledge that was not confirmed, so the page tells the reader to verify it.
 """
 
 from . import islands
+from .colombian import DEPARTMENT
 
 REVIEWED = "2027-01-01"
 
@@ -24,6 +25,23 @@ CITIES = {
     "UY": ["Montevideo", "Maldonado", "Colonia del Sacramento", "Salto"],
     "PA": ["Ciudad de Panamá", "David", "Coronado", "La Chorrera"],
 }
+# The state (Bundesland, comunidad autónoma, departamento, provincia) of each place.
+_REGIONS = {
+    "DE": {"Sachsen": ["Leipzig", "Chemnitz"], "Sachsen-Anhalt": ["Magdeburg", "Halle (Saale)"], "Nordrhein-Westfalen": ["Gelsenkirchen"],
+           "Berlin": ["Berlin"], "Thüringen": ["Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg"],
+           "Mecklenburg-Vorpommern": ["Rügen", "Usedom", "Hiddensee", "Poel"],
+           "Schleswig-Holstein": ["Sylt", "Fehmarn", "Föhr", "Amrum", "Pellworm", "Helgoland"],
+           "Niedersachsen": ["Borkum", "Juist", "Norderney", "Baltrum", "Langeoog", "Spiekeroog", "Wangerooge"]},
+    "ES": {"Comunitat Valenciana": ["Valencia", "Alicante"], "Región de Murcia": ["Murcia"], "Andalucía": ["Almería"],
+           "Comunidad de Madrid": ["Madrid"], "Illes Balears": ["Mallorca", "Ibiza", "Menorca", "Formentera"],
+           "Canarias": ["Tenerife", "Gran Canaria", "Lanzarote", "Fuerteventura", "La Palma", "La Gomera", "El Hierro"]},
+    "CO": {"Bogotá, D. C.": ["Bogotá"]} | {region: [city] for city, region in DEPARTMENT.items()},
+    "AR": {"Ciudad Autónoma de Buenos Aires": ["Buenos Aires"], "Córdoba": ["Córdoba"], "Santa Fe": ["Rosario"], "Mendoza": ["Mendoza"]},
+    "PY": {"Asunción": ["Asunción"], "Itapúa": ["Encarnación"], "Cordillera": ["San Bernardino"], "Central": ["Luque"]},
+    "UY": {"Montevideo": ["Montevideo"], "Maldonado": ["Maldonado"], "Colonia": ["Colonia del Sacramento"], "Salto": ["Salto"]},
+    "PA": {"Panamá": ["Ciudad de Panamá"], "Chiriquí": ["David"], "Panamá Oeste": ["Coronado", "La Chorrera"]},
+}
+REGION = {f"{c}/{city}": region for c, regions in _REGIONS.items() for region, cities in regions.items() for city in cities}
 # Small markets change little and cost as many credits as large ones.
 _SMALL = {*islands.GERMAN[4:], "Formentera", "La Palma", "La Gomera", "El Hierro"}
 

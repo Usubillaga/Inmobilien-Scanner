@@ -11,7 +11,7 @@ from . import parse
 from .data import CITIES, weeks
 from .db import DB
 from .publish import read
-from .sources import SourceError, active, clean_url
+from .sources import SourceError, active, clean_url, usable
 
 FX_URL = "https://open.er-api.com/v6/latest/EUR"
 
@@ -36,7 +36,7 @@ def normalise(raw, country, city, kind, source, fx):
     title = (raw.get("title") or "").strip()[:300]
     snippet = (raw.get("snippet") or "")[:1500]
     text = f"{title}. {snippet}"
-    if not url or not title or parse.is_rental(text) or parse.is_gone(text):
+    if not url or not usable(url) or not title or parse.is_rental(text) or parse.is_gone(text):
         return None
     overview = not raw.get("single") and parse.is_overview(title, snippet, country, url)
     if raw.get("entry"):

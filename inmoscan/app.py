@@ -7,13 +7,13 @@ from pathlib import Path
 from flask import Flask, jsonify, render_template, request, url_for
 
 from . import islands
-from .data import CITIES, GUIDES, REVIEWED
+from .data import CITIES, GUIDES, REGION, REVIEWED
 from .db import DB
 from .i18n import TEXTS
 from .parse import RISK_TEXT
 from .publish import describe, merge, public, read
 from .scan import Scanner
-from .score import rate
+from .score import estratos, rate
 from .sources import active
 
 
@@ -36,15 +36,15 @@ def create_app(path, demo=False):
     def index():
         return render_template("index.html", guides=GUIDES, reviewed=REVIEWED, demo=demo)
 
-    def payload():
+    def payload(known=None):
         ready, missing = active()
-        rows = rate(db.listings())
+        rows = rate(db.listings(), known)
         for x in rows:
             lo, hi = GUIDES[x["country"]]["costs"]
             x["total_eur"] = [x["price_eur"] * (1 + p / 100) for p in (lo, hi)] if x["price_eur"] else None
             x.update({"features": [], "year": None} if x["overview"] else describe(x))
         return dict(listings=rows, risks=RISK_TEXT, texts=TEXTS, updated=max((x["last_seen"] for x in rows), default=None),
-                    scanned=db.get("scanned")[0] or {}, islands=sorted(islands.ALL), status=scanner.status, demo=demo, sources=[s.name for s in ready],
+                    scanned=db.get("scanned")[0] or {}, islands=sorted(islands.ALL), regions=REGION, estratos=estratos(rows, known), status=scanner.status, demo=demo, sources=[s.name for s in ready],
                     missing=[{"name": s.name, "env": s.env} for s in missing])
 
     @app.get("/api/data")
@@ -57,9 +57,9 @@ def create_app(path, demo=False):
         for_public leaves out every text copied from an ad. keep is an earlier public page
         whose offers stay for the places that were not scanned since.
         """
-        content = payload()
+        content = payload((keep or {}).get("estratos"))
         if for_public:
-            content = {k: content[k] for k in ("risks", "texts", "updated", "scanned", "islands", "demo")} | {
+            content = {k: content[k] for k in ("risks", "texts", "updated", "scanned", "islands", "regions", "estratos", "demo")} | {
                 "listings": [public(x) for x in content["listings"]], "status": {"errors": []}, "sources": []}
             if keep:
                 content = merge(content, keep, CITIES, time.time())

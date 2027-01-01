@@ -5,7 +5,7 @@ import re
 from .spanish import PORTALS
 
 KEEP = ("url", "city", "country", "type", "price", "currency", "price_eur", "area", "rooms", "eur_m2",
-        "total_eur", "rating", "discount", "comparables", "zone", "estrato", "risks")
+        "total_eur", "rating", "discount", "comparables", "zone", "estrato", "estrato_likely", "risks")
 _NOT = re.compile(r"\b(?:kein\w*|ohne|nicht|sin|no|not|without)\W+(?:\w+\W+)?$", re.I)
 FEATURES = [(name, re.compile(rx, re.I)) for name, rx in (
     ("vacant", r"leerstehend|bezugsfrei|frei ab sofort|desocupad|entrega inmediata|a estrenar"),
@@ -50,13 +50,14 @@ def merge(new, old, cities, now, max_age_days=60):
     new["listings"] = ([x for x in new["listings"] if place(x) in fresh]
                        + [lean(x) for x in old["listings"] if place(x) in kept])
     new["scanned"] = kept | fresh
+    new["estratos"] = old.get("estratos", {}) | new.get("estratos", {})
     new["updated"] = max(new["scanned"].values(), default=None)
     return new
 
 
 def lean(x):
     """Without empty fields, which make up a good part of the page's size."""
-    return {k: v for k, v in x.items() if v not in (None, [], "")}
+    return {k: v for k, v in x.items() if v not in (None, [], "", False)}
 
 
 def describe(x):

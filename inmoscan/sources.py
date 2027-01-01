@@ -32,13 +32,27 @@ class SourceError(Exception):
     pass
 
 
+# These portals live at www; the index often has them without it.
+_WWW = {"fincaraiz.com.co", "ciencuadras.com", "properati.com.co", "yaencontre.com", "pisos.com", "idealista.com", "kleinanzeigen.de", "immowelt.de"}
+# Pages that need a login or sell nights, not homes.
+_NO_ADS = re.compile(r"(?:^|\.)(?:(?:facebook|instagram|tiktok|youtube|pinterest|booking|cozycozy|pricetravel|vrbo|expedia|hotels|co-hotel)\.(?:com|net)|(?:airbnb|tripadvisor|trivago)\.[a-z.]+)$")
+
+
+def usable(url):
+    """Whether the link leads to a page that anyone can open and that may offer homes."""
+    return not _NO_ADS.search(urlsplit(url).hostname or "")
+
+
 def clean_url(url):
     """Canonical http(s) URL without tracking parameters, or None."""
     p = urlsplit(url or "")
     if p.scheme not in ("http", "https") or not p.hostname:
         return None
     q = [(k, v) for k, v in parse_qsl(p.query) if not k.lower().startswith(("utm_", "gclid", "fbclid"))]
-    return urlunsplit((p.scheme, p.netloc.lower(), p.path, urlencode(q), ""))
+    host = p.netloc.lower()
+    if host in _WWW:
+        host = f"www.{host}"
+    return urlunsplit((p.scheme, host, p.path, urlencode(q), ""))
 
 
 def _json(resp, name):

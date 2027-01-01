@@ -549,3 +549,36 @@ def test_estrato_decides_the_comparison():
     by = {x["estrato"]: x["rating"] for x in rows.values()}
     assert by[3] == "unrated" and by[None] in ("good", "suspicious")
     assert rate([listing("d", 1, title="Haus Estrato 4")])[0]["estrato"] is None
+
+
+def test_estrato_follows_from_the_district():
+    co = {"country": "CO", "city": "Medellín"}
+    def ads(n, place, level, price):
+        return [listing(f"{place}{level}{i}", price + i * 700, title=f"Casa en {place}, Medellín", snippet=f"Estrato {level}." if level else "", **co) for i in range(n)]
+    rows = {x["url"]: x for x in rate(ads(4, "Laureles", 5, 200000) + ads(2, "Laureles", None, 210000) + ads(2, "Belén", 3, 100000) + ads(1, "Belén", None, 90000)
+                                     + ads(2, "Centro", 2, 50000) + ads(2, "Centro", 4, 90000) + ads(1, "Centro", None, 60000))}
+    got = {u.split("/")[-1]: (x["estrato"], x["estrato_likely"]) for u, x in rows.items()}
+    assert got["LaurelesNone0"] == (5, True) and got["Laureles50"] == (5, False)
+    assert rows["https://x.test/LaurelesNone0"]["zone"] == "estrato 5" and rows["https://x.test/LaurelesNone0"]["comparables"] == 6
+    assert got["BelénNone0"] == (None, False)  # two ads are too few
+    assert got["CentroNone0"] == (None, False)  # the ads disagree
+    from inmoscan.score import estratos
+    first = estratos(ads(2, "Belén", 3, 100000))
+    assert first == {"Medellín/belen": {"100000-50": 3, "100700-50": 3}}
+    later = rate(ads(1, "Belén", 3, 120000) + ads(1, "Belén", None, 90000), first)  # statements of an earlier scan count
+    assert [x["estrato"] for x in later] == [3, 3]
+
+
+def test_every_place_has_a_state():
+    from inmoscan.data import REGION
+    assert set(REGION) == {f"{c}/{city}" for c, cities in CITIES.items() for city in cities}
+    assert REGION["CO/Medellín"] == "Antioquia" and REGION["DE/Sylt"] == "Schleswig-Holstein" and REGION["ES/Ibiza"] == "Illes Balears"
+
+
+def test_links():
+    from inmoscan.sources import clean_url, usable
+    assert clean_url("https://Fincaraiz.com.co/a?utm_source=x") == "https://www.fincaraiz.com.co/a"
+    assert clean_url("https://ca.yaencontre.com/venda") == "https://ca.yaencontre.com/venda"
+    for url, ok in (("https://www.facebook.com/groups/1", False), ("https://www.airbnb.com.co/x", False), ("https://www.booking.com/h", False),
+                    ("https://www.fincaraiz.com.co/x", True), ("https://notfacebook.com/x", True)):
+        assert usable(url) is ok

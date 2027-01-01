@@ -9,7 +9,14 @@ const t = (en, values = {}) => (data.texts?.[en]?.[lang] ?? en).replace(/\{(\w+)
 const names = Object.fromEntries([...form.elements.country].map(i => [i.value, i.parentElement.textContent.trim()]));
 const num = (v, digits = 0) => new Intl.NumberFormat(LANGS[lang], {maximumFractionDigits: digits}).format(v);
 const money = (v, c = "EUR") => new Intl.NumberFormat(LANGS[lang], {style: "currency", currency: c, maximumFractionDigits: 0}).format(v);
+// Like Map.groupBy, which older browsers lack.
+function groupBy(list, key) {
+  const m = new Map();
+  for (const x of list) m.get(key(x))?.push(x) ?? m.set(key(x), [x]);
+  return m;
+}
 const day = d => new Date(d).toLocaleDateString(LANGS[lang], {dateStyle: "long", timeZone: "UTC"});
+const region = x => data.regions?.[`${x.country}/${x.city}`] || x.city;
 const isle = city => data.islands?.includes(city);
 const hundreds = v => Math.round(v / 100) * 100;
 
@@ -48,9 +55,19 @@ function about(x) {
     x.year && t("Built around {y}.", {y: x.year})].filter(Boolean).join(" ");
 }
 
+// A web search for the same offer, for links that no longer work.
+function searchLink(x) {
+  const house = x.type === "house";
+  const word = x.country === "DE" ? (house ? "Haus kaufen" : "Wohnung kaufen") : `${house ? "casa" : x.country === "ES" ? "piso" : x.country === "AR" || x.country === "PY" ? "departamento" : "apartamento"} en venta`;
+  const price = x.price && new Intl.NumberFormat("de-DE", {maximumFractionDigits: 0}).format(x.price);
+  const place = x.place?.includes(x.city) ? x.place : [x.place, x.city].filter(Boolean).join(" ");
+  const q = [word, place, x.code, x.area && `${Math.round(x.area)} m²`, price, new URL(x.url).hostname.replace(/^www\./, "")].filter(Boolean).join(" ");
+  return `https://duckduckgo.com/?q=${encodeURIComponent(q)}`;
+}
+
 function card(x) {
   const li = el("li"), h = el("h3"), a = el("a", title(x));
-  a.href = x.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+  a.href = x.url.replace(/#offer-.*/, ""); a.target = "_blank"; a.rel = "noopener noreferrer";
   h.append(a);
   li.append(h);
   if (x.price) {
@@ -58,13 +75,18 @@ function card(x) {
     li.append(p);
     if (x.price_eur && x.currency !== "EUR") li.append(el("p", t("Asking {v}", {v: money(x.price, x.currency)}), "meta"));
   }
-  li.append(el("p", [`${x.city}, ${t(names[x.country])}`, x.area && `${num(x.area)} m²`,
-    x.eur_m2 && `${money(x.eur_m2)}/m²`, x.rooms && t("{n} rooms", {n: x.rooms}), x.estrato && `Estrato ${x.estrato}`].filter(Boolean).join(" · "), "meta"), tag(x));
+  li.append(el("p", [[...new Set([x.city, region(x), t(names[x.country])])].join(", "), x.area && `${num(x.area)} m²`,
+    x.eur_m2 && `${money(x.eur_m2)}/m²`, x.rooms && t("{n} rooms", {n: x.rooms}), x.estrato && t(x.estrato_likely ? "probably estrato {n}" : "estrato {n}", {n: x.estrato})].filter(Boolean).join(" · "), "meta"), tag(x));
   if (x.country === "CO" && !x.estrato && ["good", "suspicious"].includes(x.rating))
     li.append(el("p", t("Estrato unknown: the low price may only reflect the area."), "meta"));
   if (about(x)) li.append(el("p", about(x), "about"));
   if (x.total_eur) li.append(el("p", t("With purchase costs: about {a} to {b}", {a: money(hundreds(x.total_eur[0])), b: money(hundreds(x.total_eur[1]))}), "meta"));
   if (x.url.includes("#offer-")) li.append(el("p", t("The link opens a results page. Look for this price and size there."), "meta"));
+  const again = el("a", t("Link not working? Search for this offer"));
+  again.href = searchLink(x); again.target = "_blank"; again.rel = "noopener noreferrer";
+  const line = el("p", null, "meta");
+  line.append(again);
+  li.append(line);
   if (x.risks.length) {
     const ul = el("ul", null, "risks");
     x.risks.forEach(r => ul.append(el("li", t(data.risks[r] || r))));
@@ -88,35 +110,76 @@ const SORT = {
 };
 const chosen = () => [...form.elements.country].filter(i => i.checked).map(i => i.value);
 
-// Offers the places of the chosen countries that have results, islands on their own.
-function places() {
-  const pick = form.elements.place, old = pick.value, groups = new Map();
-  for (const x of data.listings) {
-    const key = `${x.country} ${isle(x.city) ? 1 : 0}`;
-    if (!groups.has(key)) groups.set(key, new Set());
-    groups.get(key).add(x.city);
-  }
-  pick.replaceChildren(pick.options[0], ...chosen().flatMap(c => [0, 1].filter(i => groups.has(`${c} ${i}`)).map(i => {
-    const g = el("optgroup"), name = t(names[c]);
-    g.label = i ? t("Islands, {c}", {c: name}) : name;
-    g.append(...[...groups.get(`${c} ${i}`)].sort((a, b) => a.localeCompare(b)).map(city => {
-      const o = el("option", city);
-      o.value = `${c}/${city}`;
+// Fills a select with one group per country or state and keeps the choice if it is still there.
+function options(pick, groups) {
+  const old = pick.value;
+  pick.replaceChildren(pick.options[0], ...groups.map(([label, items]) => {
+    const g = el("optgroup");
+    g.label = label;
+    g.append(...items.map(([value, text]) => {
+      const o = el("option", text);
+      o.value = value;
       return o;
     }));
     return g;
-  })));
+  }));
   pick.value = [...pick.options].some(o => o.value === old) ? old : "";
+}
+
+// The places that have results, in the order country, state, city.
+let order = new Map();
+function places() {
+  const on = chosen(), seen = new Map();
+  for (const x of data.listings) seen.set(`${x.country}/${x.city}`, x);
+  const all = Object.keys(names).flatMap(c => [...seen.values()].filter(x => x.country === c)
+    .sort((a, b) => region(a).localeCompare(region(b)) || a.city.localeCompare(b.city)));
+  order = new Map(all.map((x, i) => [`${x.country}/${x.city}`, i]));
+  const open = all.filter(x => on.includes(x.country));
+  const by = (list, label) => [...groupBy(list, label)];
+  options(form.elements.region, by(open, x => t(names[x.country])).map(([name, list]) =>
+    [name, [...new Set(list.map(region))].map(r => [`${list[0].country}/${r}`, r])]));
+  const only = form.elements.region.value;
+  options(form.elements.place, by(open.filter(x => !only || only === `${x.country}/${region(x)}`), x => `${region(x)} · ${t(names[x.country])}`)
+    .map(([name, list]) => [name, list.map(x => [`${x.country}/${x.city}`, x.city])]));
+}
+
+const FEW = 3, PLACES = 8;  // offers shown per place, and places per page, before "show"
+// One block per place with its best offers, under the name of its state.
+function grouped(list) {
+  const groups = [...groupBy(list, x => `${x.country}/${x.city}`)].sort((a, b) => order.get(a[0]) - order.get(b[0]));
+  let last;
+  $("more").hidden = groups.length <= shown / PAGE * PLACES;
+  return groups.slice(0, shown / PAGE * PLACES).flatMap(([key, offers]) => {
+    const x = offers[0], state = `${region(x)}, ${t(names[x.country])}`, out = [];
+    if (state !== last) out.push(heading("h2", state, "state"));
+    last = state;
+    const head = heading("h3", x.city, "city");
+    head.append(el("span", t(offers.length === 1 ? "1 result" : "{n} results", {n: num(offers.length)}), "meta"));
+    if (offers.length > FEW) {
+      const b = el("button", t("Show all in {c}", {c: x.city}));
+      b.type = "button"; b.value = key;
+      head.append(b);
+    }
+    return [...out, head, ...offers.slice(0, FEW).map(card)];
+  });
+}
+function heading(tag, text, cls) {
+  const li = el("li", null, cls);
+  li.append(el(tag, text));
+  return li;
 }
 
 function render() {
   const f = form.elements, on = chosen(), max = Number(f.max.value) || Infinity, show = f.show.value;
   const list = data.listings.filter(x => on.includes(x.country) && (!f.type.value || x.type === f.type.value) &&
+    (!f.region.value || f.region.value === `${x.country}/${region(x)}`) &&
     (!f.place.value || f.place.value === `${x.country}/${x.city}`) &&
     (show === "leads" ? !x.price : x.price && (x.price_eur == null || x.price_eur <= max)) &&
     (show !== "good" || x.rating === "good") && (show !== "clean" || !x.risks.length)).sort(SORT[f.sort.value]);
-  $("results").replaceChildren(...list.slice(0, shown).map(card));
-  $("more").hidden = list.length <= shown;
+  if (f.arrange.value || f.place.value) {
+    $("results").replaceChildren(...list.slice(0, shown).map(card));
+    $("more").hidden = list.length <= shown;
+  } else $("results").replaceChildren(...grouped(list));
   if (!data.status?.running) {
     $("status").textContent = data.listings.length
       ? t("{a} of {b} results match your filters.", {a: num(list.length), b: num(data.listings.length)})
@@ -124,6 +187,14 @@ function render() {
       : t("No source is configured yet. Set TAVILY_API_KEY or BRAVE_API_KEY and restart; the README shows how. The buying guide below works without it.");
   }
 }
+$("results").addEventListener("click", e => {
+  if (!e.target.matches("button[value]")) return;
+  form.elements.place.value = e.target.value;
+  shown = PAGE;
+  render();
+  form.elements.place.focus({preventScroll: true});
+  $("status").scrollIntoView();
+});
 
 function errors(list) { $("errors").replaceChildren(...(list || []).map(e => el("li", e))); }
 
@@ -176,7 +247,7 @@ async function poll() {
   }
 }
 
-form.addEventListener("input", e => { shown = PAGE; if (e.target.name === "country") places(); render(); });
+form.addEventListener("input", e => { shown = PAGE; if (["country", "region"].includes(e.target.name)) places(); render(); });
 $("more").addEventListener("click", () => { shown += PAGE; render(); });
 form.addEventListener("submit", async e => {
   e.preventDefault();
