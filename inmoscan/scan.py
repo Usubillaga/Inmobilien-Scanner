@@ -74,13 +74,13 @@ class Scanner:
             self.status["running"] = False
             self._lock.release()
 
-    def run(self, countries, max_eur):
+    def run(self, countries, max_eur, cities=None):
         st = self.status
         ready, _ = active()
         fx = rates(self.db)
         if len(fx) == 1:
             st["errors"].append("Exchange rates unavailable: only euro prices can be compared")
-        jobs = [(s, c, city, kind) for c in countries for city in CITIES[c]
+        jobs = [(s, c, city, kind) for c in countries for city in CITIES[c] if not cities or city in cities
                 for kind in ("apartment", "house") for s in ready if c in s.countries]
         jobs = jobs[:int(os.environ.get("MAX_QUERIES", 150))]
         st["total"] = len(jobs)
@@ -104,16 +104,21 @@ class Scanner:
 def main():
     a = argparse.ArgumentParser(description="Scan now, without the web page (for cron).")
     a.add_argument("--countries", default=",".join(CITIES))
+    a.add_argument("--cities", help="only these cities, e.g. Erfurt,Gera")
     a.add_argument("--max-eur", type=float, default=150_000)
     a.add_argument("--db", default=os.environ.get("INMOSCAN_DB", "inmoscan.db"))
     o = a.parse_args()
     countries = [c for c in o.countries.upper().split(",") if c in CITIES]
     if not countries:
         a.error("no known country; use " + ",".join(CITIES))
+    cities = [c.strip() for c in o.cities.split(",")] if o.cities else None
+    known = {c for country in countries for c in CITIES[country]}
+    if cities and not known.issuperset(cities):
+        a.error("unknown city; use " + ", ".join(sorted(known)))
     if not active()[0]:
         a.error("no source configured; see README (TAVILY_API_KEY is free to start)")
     s = Scanner(DB(o.db))
-    s.run(countries, o.max_eur)
+    s.run(countries, o.max_eur, cities)
     print(f"{s.status['found']} results from {s.status['total']} searches")
     for e in s.status["errors"]:
         print("!", e)

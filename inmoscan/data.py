@@ -8,7 +8,8 @@ knowledge that was not confirmed, so the page tells the reader to verify it.
 REVIEWED = "2027-01-01"
 
 CITIES = {
-    "DE": ["Leipzig", "Chemnitz", "Magdeburg", "Halle (Saale)", "Gelsenkirchen", "Berlin"],
+    "DE": ["Leipzig", "Chemnitz", "Magdeburg", "Halle (Saale)", "Gelsenkirchen", "Berlin",
+           "Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg"],
     "ES": ["Valencia", "Alicante", "Murcia", "Almería", "Madrid"],
     "AR": ["Buenos Aires", "Córdoba", "Rosario", "Mendoza"],
     "PY": ["Asunción", "Encarnación", "San Bernardino", "Luque"],

@@ -21,7 +21,8 @@ python -m inmoscan
 
 To save the page and its results as one file: `python -m inmoscan --export results.html`
 
-To scan from cron, without the page: `python -m inmoscan.scan --countries ES,PY --max-eur 80000`
+To scan from cron, without the page: `python -m inmoscan.scan --countries ES,PY --max-eur 80000`.
+Add `--cities Erfurt,Gera` to spend credits on those cities only.
 
 ## Sources
 
@@ -34,7 +35,7 @@ To scan from cron, without the page: `python -m inmoscan.scan --countries ES,PY 
 | Mercado Libre API | Argentina, Uruguay, Colombia | `MELI_ACCESS_TOKEN` with search permission |
 | Watched pages | pages you choose | `watch.json`, see `watch.example.json` |
 
-A full scan makes one search per city and type, 64 with one web search source (76 Tavily credits). `MAX_QUERIES` (default 150)
+A full scan makes one search per city and type, 76 with one web search source (100 Tavily credits). `MAX_QUERIES` (default 150)
 caps searches per scan. Cities are in `inmoscan/data.py`.
 
 DuckDuckGo is not included: it has no official API for full web results, only unofficial scrapers

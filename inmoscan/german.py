@@ -14,6 +14,8 @@ POSTCODES = {
     "Leipzig": [(4103, 4357)], "Chemnitz": [(9111, 9131), (9224, 9224), (9228, 9228), (9247, 9247)],
     "Magdeburg": [(39104, 39130)], "Halle (Saale)": [(6108, 6132)],
     "Gelsenkirchen": [(45879, 45899)], "Berlin": [(10115, 14199)],
+    "Erfurt": [(99084, 99099)], "Jena": [(7743, 7749)], "Weimar": [(99423, 99427)], "Gera": [(7545, 7553)],
+    "Suhl": [(98527, 98530)], "Altenburg": [(4600, 4600)],
 }
 _NUM = r"\d[\d.]*(?:,\d+)?"
 # "99.000 € 1.707 €/m² Wohnung zum Kauf 2 Zimmer · 58 m² · EG Ebersdorf, Chemnitz (09131) ..."

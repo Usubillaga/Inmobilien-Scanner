@@ -253,3 +253,8 @@ def test_guides_are_complete():
     assert set(GUIDES) == set(CITIES) == set(sources.TERMS) == {"DE", "ES", "AR", "PY", "UY", "PA", "CO"}
     for g in GUIDES.values():
         assert g["requirements"] and g["advice"] and g["warnings"] and g["sources"]
+
+
+def test_every_german_city_has_postcodes():
+    from inmoscan.data import CITIES
+    assert set(CITIES["DE"]) == set(german.POSTCODES)
