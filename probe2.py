@@ -20,7 +20,13 @@ for s, portal, city, mod, form in sorted(JOBS, key=lambda j: j[4] != "text"):
             code = re.search(r"\((\d{5})\)", x["title"]); k = x["price"], round(x["area"])
             if k in rows and rows[k][0] != x["url"] and direct: c["same size and price, other address"] += 1
             rows[k] = x["url"], code and code[1]
-        if portal.startswith("yaen"):
+        c["estrato words"] += len(re.findall("estrato", raw, re.I)); c["estrato read"] += len(mod._ESTRATO.findall(raw)) if "fincaraiz" in portal else 0
+        if portal.startswith("klein") and p.get("ads"):
+            for u, name, t in links.cards(p):
+                m = mod._KLEIN_CARD.search(t); c["cards"] += 1
+                why = "ok" if m else "no m2" if "m²" not in t else "no price" if "€" not in t else "price first" if t.index("€") < t.index("m²") else "gap " + re.sub(r"[^\W_]+", "w", t[t.index("m²") + 2:t.index("€")])[:30]
+                gaps[why, bool(name) and not mod._NOT_A_HOME.search(name), m is not None and mod.number(m["area"]) <= 400] += 1
+        if portal.startswith("yaen") and form == "text" and False:
             t = p["raw_content"]
             for m in re.finditer(r"(\d+) habs?\b", t):
                 pre = t[max(0, m.start() - 90):m.start()]; e = pre.rfind("€")
@@ -29,5 +35,5 @@ for s, portal, city, mod, form in sorted(JOBS, key=lambda j: j[4] != "text"):
     if form == "text": truth[portal] = rows
     elif portal in truth:
         both = rows.keys() & truth[portal].keys(); c["also in text"] = len(both); c["distinct"] = len(rows); c["text distinct"] = len(truth[portal])
-        c["same postcode"] = sum(rows[k][1] == truth[portal][k][1] for k in both if rows[k][1]); c["with postcode"] = sum(bool(rows[k][1]) for k in both)
+        two = [k for k in both if rows[k][1] and truth[portal][k][1]]; c["both postcodes"] = len(two); c["same postcode"] = sum(rows[k][1] == truth[portal][k][1] for k in two)
     print("##", portal, form, dict(c), gaps.most_common(8) if gaps else "", flush=True)

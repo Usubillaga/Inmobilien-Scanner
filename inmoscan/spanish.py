@@ -28,7 +28,7 @@ _NOT_A_HOME = re.compile(r"^(?:edificio|local|garaje|parking|plaza|trastero|terr
 _BLOCK = re.compile(r"edificio (?:completo|entero|en venta)|presentan? (?:en exclusiva )?(?:este )?edificio|se vende edificio|venta de edificio|m[oó]bil[- ]?home|mobile[- ]home|casa m[oó]vil|caravana|\ben (?:un )?camping\b", re.I)
 # "Piso en Ronda Sur, Murcia 374.900 €" / "374.900 €" / "3 habs." "2 baños" "145 m²" ...; the first line may be missing.
 _YAENCONTRE = re.compile(
-    rf"^(?:(?P<name>{_KINDS}[^\n€]{{0,40}}? en [^\n€]{{2,90}}?) )?(?P<price>{_NUM}) ?€[^\n]*\n(?:{_NUM} ?€[^\n]*\n)?"
+    rf"^(?:(?P<name>{_KINDS}[^\n€]{{0,40}}? en [^\n€]{{2,90}}?)\s+)?(?P<price>{_NUM}) ?€[^\n]*\n\s*(?:{_NUM} ?€[^\n]*\n\s*)?"
     rf"(?P<rooms>\d+) habs?\.\s*(?:\d+ ba[ñn](?:o|y)s?\s*)?(?P<area>{_NUM}) m²", re.M)
 # The name comes before the size in lists and after it on an offer's own page.
 _PISOS_LIST = re.compile(
