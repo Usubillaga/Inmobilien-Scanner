@@ -15,6 +15,11 @@ Type|Art|Tipo
 Flats and houses|Wohnungen und Häuser|Pisos y casas
 Flats|Wohnungen|Pisos
 Houses|Häuser|Casas
+Minimum price (€)|Mindestpreis (€)|Precio mínimo (€)
+Remove from the list|Aus der Liste entfernen|Quitar de la lista
+Suspiciously cheap (50% or more below the median)|Verdächtig billig (50 % oder mehr unter dem Median)|Sospechosamente baratas (50 % o más por debajo de la mediana)
+With a warning (occupied, auction, needs work …)|Mit Warnhinweis (vermietet, Versteigerung, sanierungsbedürftig …)|Con alerta (ocupada, subasta, para reformar…)
+Removed as suspicious or with a warning: {n}.|Als verdächtig oder mit Warnhinweis entfernt: {n}.|Quitadas por sospechosas o con alerta: {n}.
 Maximum price (€)|Höchstpreis (€)|Precio máximo (€)
 Sort by|Sortieren nach|Ordenar por
 Furthest below median|Am weitesten unter dem Median|Más por debajo de la mediana
@@ -24,7 +29,6 @@ Newest found|Zuletzt gefunden|Encontrados más recientes
 Show|Anzeigen|Mostrar
 All with a price|Alle mit Preis|Todos con precio
 Good prices only|Nur gute Preise|Solo buenos precios
-No warning words|Ohne Warnwörter|Sin palabras de alerta
 Results without a price|Ergebnisse ohne Preis|Resultados sin precio
 Scan now|Jetzt scannen|Rastrear ahora
 Good price|Guter Preis|Buen precio

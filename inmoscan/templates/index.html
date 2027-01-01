@@ -26,14 +26,19 @@
       <label><input type="checkbox" name="country" value="{{ code }}" checked><span data-t>{{ g.name }}</span></label>
       {% endfor %}
     </fieldset>
+    <fieldset class="countries"><legend data-t>Remove from the list</legend>
+      <label><input type="checkbox" name="nosuspicious" checked><span data-t>Suspiciously cheap (50% or more below the median)</span></label>
+      <label><input type="checkbox" name="nowarnings"><span data-t>With a warning (occupied, auction, needs work …)</span></label>
+    </fieldset>
     <div class="row">
       <label><span data-t>State or region</span><select name="region"><option value="" data-t>All states</option></select></label>
       <label><span data-t>City or island</span><select name="place"><option value="" data-t>All places</option></select></label>
       <label><span data-t>Type</span><select name="type"><option value="" data-t>Flats and houses</option><option value="apartment" data-t>Flats</option><option value="house" data-t>Houses</option></select></label>
+      <label><span data-t>Minimum price (€)</span><input name="min" type="number" min="0" step="1000" placeholder="0" inputmode="numeric"></label>
       <label><span data-t>Maximum price (€)</span><input name="max" type="number" min="2000" step="1000" value="150000" inputmode="numeric"></label>
       <label><span data-t>Arrange</span><select name="arrange"><option value="" data-t>By state and city</option><option value="list" data-t>All in one list</option></select></label>
       <label><span data-t>Sort by</span><select name="sort"><option value="discount" data-t>Furthest below median</option><option value="price" data-t>Lowest price</option><option value="m2" data-t>Lowest price per m²</option>{% if not public %}<option value="new" data-t>Newest found</option>{% endif %}</select></label>
-      <label><span data-t>Show</span><select name="show"><option value="all" data-t>All with a price</option><option value="good" data-t>Good prices only</option><option value="clean" data-t>No warning words</option><option value="leads" data-t>Results without a price</option></select></label>
+      <label><span data-t>Show</span><select name="show"><option value="all" data-t>All with a price</option><option value="good" data-t>Good prices only</option><option value="leads" data-t>Results without a price</option></select></label>
       <button type="submit" id="scan" data-t>Scan now</button>
     </div>
   </form>

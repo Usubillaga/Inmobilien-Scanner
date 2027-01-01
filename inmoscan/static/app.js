@@ -170,19 +170,21 @@ function heading(tag, text, cls) {
 }
 
 function render() {
-  const f = form.elements, on = chosen(), max = Number(f.max.value) || Infinity, show = f.show.value;
-  const list = data.listings.filter(x => on.includes(x.country) && (!f.type.value || x.type === f.type.value) &&
+  const f = form.elements, on = chosen(), min = Number(f.min.value) || 0, max = Number(f.max.value) || Infinity, show = f.show.value;
+  const found = data.listings.filter(x => on.includes(x.country) && (!f.type.value || x.type === f.type.value) &&
     (!f.region.value || f.region.value === `${x.country}/${region(x)}`) &&
     (!f.place.value || f.place.value === `${x.country}/${x.city}`) &&
-    (show === "leads" ? !x.price : x.price && (x.price_eur == null || x.price_eur <= max)) &&
-    (show !== "good" || x.rating === "good") && (show !== "clean" || !x.risks.length)).sort(SORT[f.sort.value]);
+    (show === "leads" ? !x.price : x.price && (x.price_eur == null || (x.price_eur >= min && x.price_eur <= max))) &&
+    (show !== "good" || x.rating === "good"));
+  const list = found.filter(x => !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length))
+    .sort(SORT[f.sort.value]);
   if (f.arrange.value || f.place.value) {
     $("results").replaceChildren(...list.slice(0, shown).map(card));
     $("more").hidden = list.length <= shown;
   } else $("results").replaceChildren(...grouped(list));
   if (!data.status?.running) {
     $("status").textContent = data.listings.length
-      ? t("{a} of {b} results match your filters.", {a: num(list.length), b: num(data.listings.length)})
+      ? t("{a} of {b} results match your filters.", {a: num(list.length), b: num(data.listings.length)}) + (found.length > list.length ? " " + t("Removed as suspicious or with a warning: {n}.", {n: num(found.length - list.length)}) : "")
       : data.sources.length ? t("Nothing scanned yet. Press “Scan now”.")
       : t("No source is configured yet. Set TAVILY_API_KEY or BRAVE_API_KEY and restart; the README shows how. The buying guide below works without it.");
   }
