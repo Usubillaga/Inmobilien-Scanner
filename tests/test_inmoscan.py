@@ -707,3 +707,15 @@ def test_surroundings_of_hamburg_and_hannover():
         x, = german.offers({"url": "https://www.kleinanzeigen.de/s-anzeige/haus/1-208-1", "title": "Haus bei Hamburg", "raw_content": ad.format(code)}, city, "house")
         return x["in_city"]
     assert inside("25421", "Hamburg (Umland)") and not inside("25421", "Hamburg") and not inside("20095", "Hamburg (Umland)")
+
+
+def test_tavily_usage(monkeypatch):
+    monkeypatch.setenv("TAVILY_API_KEY", "x")
+    class Answer:
+        status_code = 200
+        def json(self):
+            return {"account": {"plan_usage": 950, "plan_limit": 1000}}
+    monkeypatch.setattr(sources.requests, "get", lambda *a, **k: Answer())
+    assert sources.tavily_usage() == (950, 1000)
+    Answer.status_code = 500
+    assert sources.tavily_usage() is None

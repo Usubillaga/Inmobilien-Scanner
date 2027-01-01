@@ -342,12 +342,12 @@ def from_jsonld(html, base):
 
 
 def tavily_usage():
-    """"412 of 1000" credits used this month, or None. The question itself is free."""
+    """(used, limit) of this month's credits, or None. The question itself is free."""
     try:
         r = requests.get("https://api.tavily.com/usage", timeout=20, headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"})
         account = _json(r, "Tavily")["account"]
-        return f"{account['plan_usage']} of {account['plan_limit']}"
-    except (KeyError, TypeError, RuntimeError, requests.RequestException):
+        return int(account["plan_usage"]), int(account["plan_limit"])
+    except (KeyError, TypeError, ValueError, SourceError, requests.RequestException):
         return None
 
 

@@ -162,6 +162,8 @@ def main():
         a.error("no source configured; see README (TAVILY_API_KEY is free to start)")
     places = None
     if o.due:
+        if not cities and (usage := tavily_usage()):  # what does not fit waits for the next month
+            o.credits = max(0, min(o.credits, usage[1] - usage[0]))
         places = ([(c, city) for c in countries for city in CITIES[c] if city in cities] if cities else
                   [p for p in due(read(o.due)["scanned"], o.credits, time.time()) if p[0] in countries])
         if not places:
@@ -179,7 +181,8 @@ def main():
             print(f"{site}: {n} pages {what}")
         if countries == ["CO"]:
             print("\n".join(getattr(source, "empty", [])[:40]))
-    print("Tavily credits used this month:", tavily_usage())
+    if usage := tavily_usage():
+        print("Tavily credits used this month: {} of {}".format(*usage))
     for e in s.status["errors"]:
         print("!", e)
     if not s.status["complete"]:

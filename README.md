@@ -38,7 +38,7 @@ Each Monday it scans the places that are due and keeps the page's offers from th
 checked. The large places in Germany and Spain are due every week, small islands, Hamburg, Hannover, their
 surroundings, Ilmenau, Arnstadt and the Basque capitals every four weeks, the twelve largest
 Colombian cities every two weeks, the eight smallest Colombian capitals every eight, everything else every four weeks (`weeks` in `inmoscan/data.py`). That is about 190
-Tavily credits a week, at most 200, so about 800 a month. If a scan is incomplete, the run fails and the old page stays.
+Tavily credits a week, at most 200 and never more than the month's free credits have left. Months with five Mondays use nearly all 1,000. If a scan is incomplete, the run fails and the old page stays.
 The public page (`--export FILE --public`) shows facts and a short description built from keywords in the ad,
 never the ad's own text, and asks search engines not to index it.
 
