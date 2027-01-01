@@ -27,7 +27,7 @@ _FINCA_TEXT = re.compile(rf"es una? {_KIND} con ?(?:(?P<rooms>\d+) habitaci\w+)?
 _CIEN = re.compile(
     rf"Valor de compra:[\s\\]*{_COP}[\s#]*(?P<name>{_KIND}) en venta[\s#]+(?P<place>[^$]{{3,110}}?)\s+(?P<area>\d+(?:\.\d+)?) m2\s+Habit\. (?P<rooms>\d+)", re.I)
 _PROPERATI = re.compile(
-    rf"(?P<name>{_KIND}) en venta en [^\n$]{{2,90}}\n\s*{_COP}\s*\n\s*(?P<place>[^\n$]{{3,110}})\n\s*(?:(?P<rooms>\d+) habitaci\w+\s*)?(?:\d+ baños?\s*)?(?P<area>\d[\d.,]*) m[²2]", re.I)
+    rf"(?:^(?P<title>[^\n$]{{3,160}})\n\s*)?{_COP}\s*\n\s*(?P<place>[^\n$]{{3,110}})\n\s*(?:(?P<rooms>\d+) habitaci\w+\s*)?(?:\d+ baños?\s*)?(?P<area>\d[\d.,]*) m[²2]", re.I | re.M)
 _PROPERATI_OWN = re.compile(
     rf"(?P<name>{_KIND}) en venta en [^\n$]{{2,90}}\n\s*(?P<place>[^\n$]{{3,110}})\n\s*(?:(?P<rooms>\d+) habitaci\w+\s*)?(?:\d+ baños?\s*)?(?P<area>\d[\d.,]*) m[²2](?P<text>[^$]{{0,1500}}){_COP}", re.I)
 _PUBLISHED = re.compile(r"(?:Publicado )?\d{1,2} (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\w*\.? (20\d\d)", re.I)
@@ -89,9 +89,11 @@ def _offers(page, city):
         found = list(_PROPERATI.finditer(raw))
         for m, after in zip(found, found[1:] + [None]):
             text = raw[m.end():after.start() if after else m.end() + 300]
-            if not _old(text):
+            # Many ads have a title of their own; then the address tells what the page lists.
+            name = re.match(_KIND, m["title"] or "", re.I) or re.search(r"(?<=/)(?:apartamento|casa)(?=/)", url)
+            if name and not _old(text):
                 # "Lili, Cali, Valle del Cauca": the department is last.
-                yield _offer(url, m, m["name"], m["place"].rsplit(",", 1)[0], text[:300], city)
+                yield _offer(url, m, name[0], m["place"].rsplit(",", 1)[0], f"{m['title'] or ''} {text[:300]}", city)
 
 
 def _finca_list(url, raw, city):

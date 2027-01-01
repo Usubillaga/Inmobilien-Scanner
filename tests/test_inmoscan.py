@@ -502,6 +502,10 @@ def test_ciencuadras_and_properati():
     year = time.gmtime().tm_year
     got = colombia("https://www.properati.com.co/s/cali/casa/venta", block.format("Lili, Cali", year) + block.format("Cali", year - 3), "Cali", "house")
     assert got == [(410000000, 117, 4, True, "Casa en Lili, Cali")]
+    own_title = "Hermoso dúplex cerca al mar\n\n$ 750.000.000\n\nSan Andrés, San Andrés Providencia y Santa Catalina\n\n2 habitaciones 2 baños 85 m²\n"
+    isle = "https://www.properati.com.co/s/san-andres/apartamento/venta"
+    assert colombia(isle, own_title, "San Andrés") == [(750000000, 85, 2, True, "Apartamento en San Andrés")]
+    assert colombia("https://www.properati.com.co/s/san-andres", own_title, "San Andrés") == []  # flat or house unknown
 
 
 def test_colombian_offers_compare_within_the_district():
