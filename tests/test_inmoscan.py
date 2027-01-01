@@ -519,3 +519,33 @@ def test_every_colombian_capital_has_its_department():
     assert sources.COLOMBIAN.full("San Andrés").startswith("San Andrés, Archipiélago") and sources.COLOMBIAN.full("Bogotá") == "Bogotá"
     assert sources.SPANISH.full("Murcia") == "Murcia capital" and sources.SPANISH.full("Ibiza") == "Ibiza"
     assert colombian.is_city("archipielago de san andres", "San Andrés") and not colombian.is_city("san andres et. ii", "San Andrés")
+
+
+def test_estrato_is_read():
+    for text, want in (("Estrato: 6", 6), ("Estrato\n\n•\n\n4\n\n•", 4), ("estrato cuatro", 4), ("Estrato 3, 2 baños. ESTRATO 3", 3), ("El estrato es 5.", 5),
+                       ("estratos 3 y 4", None), ("estrato 3 y 4", None), ("Estrato 3 habitaciones", None), ("estrato 2. Estrato 5", None),
+                       ("estrato alto", None), ("Estrato 12", None), ("", None)):
+        assert colombian.estrato(text) == want, text
+    url = "https://www.fincaraiz.com.co/venta/casas/cali/valle-del-cauca"
+    raw = ("$ 300.000.000\n2 Habs. 1 Baño60 m²\nCasa en venta en lili, cali\nLinda casa.\n\n"
+           "$ 610.000.000\n\nOtra casa, estrato 6.\n\n"  # without size: not an offer, and its estrato is not the first one's
+           "$ 400.000.000\n2 Habs. 1 Baño70 m²\nCasa en venta en lili, cali\nBonita, estrato 5.\n")
+    got = list(colombian.offers({"url": url, "raw_content": raw}, "Cali", "house"))
+    assert [colombian.estrato(x["snippet"]) for x in got] == [None, 5]
+    ad = ("Casa en Venta en Lili, Cali\n\n3 Habs.\n\n2 Baños\n\n90 m²\n\n$ 500.000.000\n\nPrecio deVenta\nEstrato\n\n•\n\n4\n\n•\n\nDescripción\n\nLinda.")
+    x, = colombian.offers({"url": "https://fincaraiz.com.co/casa-en-venta-en-lili-cali/1", "raw_content": ad}, "Cali", "house")
+    assert x["snippet"].startswith("Estrato 4. ")
+
+
+def test_estrato_decides_the_comparison():
+    co = {"country": "CO", "city": "Cali"}
+    low = [listing(f"l{i}", 50000 + i * 500, title="Casa en Cali", snippet="Estrato 2. X", **co) for i in range(6)]
+    high = [listing(f"h{i}", 200000 + i * 500, title="Casa en Cali", snippet="Estrato 6. X", **co) for i in range(9)]
+    alone = listing("a", 90000, title="Casa en Cali", snippet="Estrato 3.", **co)
+    unknown = listing("u", 90000, title="Casa en Cali", snippet="", **co)
+    rows = {x["url"]: x for x in rate(low + high + [alone, unknown])}
+    first = next(x for x in rows.values() if x["estrato"] == 2)
+    assert first["rating"] == "normal" and first["zone"] == "estrato 2" and first["comparables"] == 6
+    by = {x["estrato"]: x["rating"] for x in rows.values()}
+    assert by[3] == "unrated" and by[None] in ("good", "suspicious")
+    assert rate([listing("d", 1, title="Haus Estrato 4")])[0]["estrato"] is None

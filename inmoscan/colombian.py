@@ -47,6 +47,22 @@ DEPARTMENT = {
 }
 
 
+# "Estrato: 6", "estrato cuatro" and the portals' "Estrato" "•" "6", but not "estratos 3 y 4" or "estrato 3 habitaciones".
+_DIGIT = ["uno", "dos", "tres", "cuatro", "cinco", "seis"]
+_ESTRATO = re.compile(
+    rf"\bestrato(?: socioecon[oó]mico)?(?:[\s:•·*#\\=-]|es\b)*(?P<n>[1-6]|{'|'.join(_DIGIT)})\b(?![.,]?\d|\s*(?:y|a|o|-)\s*[1-6]\b|\s*(?:hab|alcob|ba[ñn]o|m[²2t]))", re.I)
+_ESTRATO_URL = re.compile(r"/estrato[:-]([1-6])(?![\d,-])", re.I)
+# The next offer of a list begins: its price on a line of its own, or its name.
+_NEXT = re.compile(rf"^\s*(?:\$ ?[\d.]{{9,}}\s*$|[#\s]*{_KIND} en venta en )", re.M | re.I)
+
+
+def estrato(text):
+    """The official rating of the area, 1 to 6, if the text states exactly one."""
+    found = {m["n"].lower() for m in _ESTRATO.finditer(text or "")}
+    found = {int(n) if n.isdigit() else _DIGIT.index(n) + 1 for n in found}
+    return found.pop() if len(found) == 1 else None
+
+
 def _words(name):
     return " ".join(re.findall(r"[a-z0-9ñ]+", plain(name)))
 
@@ -72,7 +88,7 @@ def _offers(page, city):
             m = m or _FINCA_TEXT.search(raw)
             if m and named:
                 about = raw.find("Descripción")
-                yield _offer(url, m, named["name"], named["place"], raw[about if about > 0 else m.end():][:1500], city, True)
+                yield _offer(url, m, named["name"], named["place"], raw[about if about > 0 else m.end():][:1500], city, True, raw[:4000])
             return
         yield from _finca_list(url, raw, city)
     elif "ciencuadras.com/" in url:
@@ -84,7 +100,7 @@ def _offers(page, city):
         if "/detalle/" in url:
             m = _PROPERATI_OWN.search(raw)
             if m and not _old(m["text"]):
-                yield _offer(url, m, m["name"], m["place"].rsplit(",", 1)[0], raw[:1500], city, True)
+                yield _offer(url, m, m["name"], m["place"].rsplit(",", 1)[0], raw[:1500], city, True, m[0])
             return
         found = list(_PROPERATI.finditer(raw))
         for m, after in zip(found, found[1:] + [None]):
@@ -114,7 +130,7 @@ def _finca_list(url, raw, city):
         if at and is_city(place, city):
             place = f"{where[0]}, {city}"
         text = raw[m.end():after.start() if after else m.end() + 600]
-        yield _offer(url, m, name, place, text[:600], city)
+        yield _offer(url, m, name, place, _NEXT.split(text, maxsplit=1)[0][:600], city)
 
 
 def _old(text):
@@ -124,7 +140,7 @@ def _old(text):
     return bool(m) and (now.tm_year - int(m[2])) * 12 + now.tm_mon - 1 - _MONTHS.index(m[1].lower()) > 13
 
 
-def _offer(url, m, name, place, text, city, own=False):
+def _offer(url, m, name, place, text, city, own=False, details=""):
     parts = [p.strip(" .#*") for p in place.split(",") if p.strip(" .#*")]
     inside = bool(parts) and is_city(parts[-1], city)
     if inside:
@@ -134,6 +150,10 @@ def _offer(url, m, name, place, text, city, own=False):
         where = ", ".join(parts)
     amount = int(re.sub(r"\D", "", m["price"]))
     size = float(re.sub(r"[.](?=\d{3}\b)", "", m["area"].rstrip(".,")).replace(",", "."))
+    listed = _ESTRATO_URL.search(url)
+    level = estrato(details) or estrato(text) or (listed and int(listed[1]))
+    if level:  # first, so that it survives when the text is shortened
+        text = f"Estrato {level}. {text}"
     key = None if own else hashlib.sha1(f"{amount}|{size}|{city}".encode()).hexdigest()[:10]
     kind = "Casa" if name.lower().startswith("casa") else "Apartamento"
     return _row(url, f"{kind} en {where}", text, amount, size, m["rooms"] and int(m["rooms"]), inside, key) | {"currency": "COP"}

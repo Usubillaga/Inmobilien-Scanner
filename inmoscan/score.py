@@ -5,7 +5,7 @@ from statistics import median
 
 from . import islands
 from .parse import plain
-from .colombian import is_city
+from .colombian import estrato, is_city
 from .spanish import PORTALS
 
 MIN_COMPARABLES = 5
@@ -44,6 +44,12 @@ def zone_of(x):
     return None
 
 
+def level_of(x):
+    """"estrato 4" if a Colombian ad states it. Prices follow this official rating of the area."""
+    level = estrato(f"{x['title']}. {x.get('snippet') or ''}") if x["country"] == "CO" else None
+    return level and f"estrato {level}"
+
+
 def same(zone):
     """One key for "Oliveros-Altamira" and "Oliveros Altamira"."""
     return zone and " ".join(re.findall(r"\w+", plain(zone)))
@@ -58,14 +64,21 @@ def rate(listings):
             x["eur_m2"] = x["price_eur"] / x["area"]
         if x["eur_m2"] and x["in_city"] and not REASONS & set(x["risks"]):
             # The same flat on three portals must count once.
-            for zone in {None, same(zone_of(x))}:
+            for zone in {None, same(zone_of(x)), level_of(x)}:
                 groups[x["country"], x["city"], x["type"], zone][round(x["price_eur"], -2), round(x["area"])] = x["eur_m2"]
     for x in listings:
-        x["zone"] = zone_of(x)
-        comps = groups.get((x["country"], x["city"], x["type"], same(x["zone"])), {})
-        if x["zone"] is None or len(comps) < MIN_IN_ZONE:
-            x["zone"] = None
-            comps = groups.get((x["country"], x["city"], x["type"], None), {})
+        place = x["country"], x["city"], x["type"]
+        level, x["zone"] = level_of(x), zone_of(x)
+        x["estrato"] = level and int(level[-1])
+        comps = groups.get((*place, level), {}) if level else {}
+        if len(comps) >= MIN_COMPARABLES:
+            x["zone"] = level
+        else:
+            comps = groups.get((*place, same(x["zone"])), {})
+            if x["zone"] is None or len(comps) < MIN_IN_ZONE:
+                x["zone"] = None
+                # Against the whole city, a home in a low estrato would always look cheap.
+                comps = {} if level else groups.get((*place, None), {})
         x["comparables"] = len(comps)
         x["discount"] = None
         if x["overview"]:

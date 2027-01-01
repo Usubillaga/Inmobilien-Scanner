@@ -59,7 +59,9 @@ function card(x) {
     if (x.price_eur && x.currency !== "EUR") li.append(el("p", t("Asking {v}", {v: money(x.price, x.currency)}), "meta"));
   }
   li.append(el("p", [`${x.city}, ${t(names[x.country])}`, x.area && `${num(x.area)} m²`,
-    x.eur_m2 && `${money(x.eur_m2)}/m²`, x.rooms && t("{n} rooms", {n: x.rooms})].filter(Boolean).join(" · "), "meta"), tag(x));
+    x.eur_m2 && `${money(x.eur_m2)}/m²`, x.rooms && t("{n} rooms", {n: x.rooms}), x.estrato && `Estrato ${x.estrato}`].filter(Boolean).join(" · "), "meta"), tag(x));
+  if (x.country === "CO" && !x.estrato && ["good", "suspicious"].includes(x.rating))
+    li.append(el("p", t("Estrato unknown: the low price may only reflect the area."), "meta"));
   if (about(x)) li.append(el("p", about(x), "about"));
   if (x.total_eur) li.append(el("p", t("With purchase costs: about {a} to {b}", {a: money(hundreds(x.total_eur[0])), b: money(hundreds(x.total_eur[1]))}), "meta"));
   if (x.url.includes("#offer-")) li.append(el("p", t("The link opens a results page. Look for this price and size there."), "meta"));

@@ -5,7 +5,7 @@ import re
 from .spanish import PORTALS
 
 KEEP = ("url", "city", "country", "type", "price", "currency", "price_eur", "area", "rooms", "eur_m2",
-        "total_eur", "rating", "discount", "comparables", "zone", "risks")
+        "total_eur", "rating", "discount", "comparables", "zone", "estrato", "risks")
 _NOT = re.compile(r"\b(?:kein\w*|ohne|nicht|sin|no|not|without)\W+(?:\w+\W+)?$", re.I)
 FEATURES = [(name, re.compile(rx, re.I)) for name, rx in (
     ("vacant", r"leerstehend|bezugsfrei|frei ab sofort|desocupad|entrega inmediata|a estrenar"),

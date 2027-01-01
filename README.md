@@ -74,6 +74,8 @@ The index can be days or weeks old.
   Example: infocasas.com.uy allows its result pages in robots.txt, but its terms (16.2) forbid automated
   extraction without written permission, so it is not a built-in source.
 - Prices and sizes from web search are read from text and can be wrong or out of date. Open the listing.
+- In Colombia an offer that states its estrato (official area rating, 1 to 6) is compared only with offers of the same
+  estrato, or within its district, and stays unrated if there are too few. Many ads do not state it; the page says so.
 - Homes that may lie outside the city are shown but not rated: a village near Madrid is not a cheap Madrid flat.
 - "Good price" compares asking prices of at least five listings found for the same city and type,
   in Germany within the postcode and in Spain and Colombia within the district (on islands the municipality) when it has eight or more. It ignores condition and is not a
