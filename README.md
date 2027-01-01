@@ -35,7 +35,7 @@ Spanish and English. Set it up once:
    or name places to scan only those.
 
 Each Monday it scans the places that are due and keeps the page's offers from the others, with the date they were
-checked. The large places in Germany and Spain are due every week, small islands every four weeks, the twelve largest
+checked. The large places in Germany and Spain are due every week, small islands, Ilmenau and Arnstadt every four weeks, the twelve largest
 Colombian cities every two weeks, everything else every four weeks (`weeks` in `inmoscan/data.py`). That is about 190
 Tavily credits a week, at most 200, so about 800 a month. If a scan is incomplete, the run fails and the old page stays.
 The public page (`--export FILE --public`) shows facts and a short description built from keywords in the ad,
@@ -55,7 +55,7 @@ never the ad's own text, and asks search engines not to index it.
 | Mercado Libre API | Argentina, Uruguay, Colombia | `MELI_ACCESS_TOKEN` with search permission |
 | Watched pages | pages you choose | `watch.json`, see `watch.example.json` |
 
-A full scan makes one search per city and type, 186 with one web search source (316 Tavily credits). `MAX_QUERIES` (default 250)
+A full scan makes one search per city and type, 190 with one web search source (324 Tavily credits). `MAX_QUERIES` (default 250)
 caps searches per scan. Places are in `inmoscan/data.py`, in order of priority: cities and all islands with towns of their own
 in Germany (17) and Spain (11), the 32 departmental capitals of Colombia, then the other countries. `inmoscan/islands.py`
 says which municipality lies on which Spanish island.

@@ -13,7 +13,7 @@ REVIEWED = "2027-01-01"
 # In order of priority: a scan with a credit limit starts with the first countries.
 CITIES = {
     "DE": ["Leipzig", "Chemnitz", "Magdeburg", "Halle (Saale)", "Gelsenkirchen", "Berlin",
-           "Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg", *islands.GERMAN],
+           "Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg", "Ilmenau", "Arnstadt", *islands.GERMAN],
     "ES": ["Valencia", "Alicante", "Murcia", "Almería", "Madrid", *islands.SPANISH],
     # Bogotá and the capitals of the other 31 departments.
     "CO": ["Bogotá", "Medellín", "Cali", "Barranquilla", "Cartagena", "Santa Marta", "San Andrés", "Pereira", "Bucaramanga",
@@ -28,7 +28,7 @@ CITIES = {
 # The state (Bundesland, comunidad autónoma, departamento, provincia) of each place.
 _REGIONS = {
     "DE": {"Sachsen": ["Leipzig", "Chemnitz"], "Sachsen-Anhalt": ["Magdeburg", "Halle (Saale)"], "Nordrhein-Westfalen": ["Gelsenkirchen"],
-           "Berlin": ["Berlin"], "Thüringen": ["Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg"],
+           "Berlin": ["Berlin"], "Thüringen": ["Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg", "Ilmenau", "Arnstadt"],
            "Mecklenburg-Vorpommern": ["Rügen", "Usedom", "Hiddensee", "Poel"],
            "Schleswig-Holstein": ["Sylt", "Fehmarn", "Föhr", "Amrum", "Pellworm", "Helgoland"],
            "Niedersachsen": ["Borkum", "Juist", "Norderney", "Baltrum", "Langeoog", "Spiekeroog", "Wangerooge"]},
@@ -43,7 +43,7 @@ _REGIONS = {
 }
 REGION = {f"{c}/{city}": region for c, regions in _REGIONS.items() for region, cities in regions.items() for city in cities}
 # Small markets change little and cost as many credits as large ones.
-_SMALL = {*islands.GERMAN[4:], "Formentera", "La Palma", "La Gomera", "El Hierro"}
+_SMALL = {"Ilmenau", "Arnstadt", *islands.GERMAN[4:], "Formentera", "La Palma", "La Gomera", "El Hierro"}
 
 
 def weeks(country, city):
