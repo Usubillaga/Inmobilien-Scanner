@@ -27,17 +27,22 @@ To scan from cron, without the page: `python -m inmoscan.scan --countries ES,PY 
 
 | Source | Covers | Needs |
 |---|---|---|
-| Tavily web search | all seven countries | `TAVILY_API_KEY` (1,000 free credits a month, one per search) |
+| Immowelt and Kleinanzeigen via Tavily | Germany | same key; 2 credits per search |
+| Tavily web search | all except Germany | `TAVILY_API_KEY` (1,000 free credits a month, one per search) |
 | Brave web search | all seven countries | `BRAVE_API_KEY` (paid per search) |
 | Idealista API | Spain | `IDEALISTA_KEY`, `IDEALISTA_SECRET` (Idealista grants access on request) |
 | Mercado Libre API | Argentina, Uruguay, Colombia | `MELI_ACCESS_TOKEN` with search permission |
 | Watched pages | pages you choose | `watch.json`, see `watch.example.json` |
 
-A full scan makes one search per city and type, 64 with one web search source. `MAX_QUERIES` (default 150)
+A full scan makes one search per city and type, 64 with one web search source (76 Tavily credits). `MAX_QUERIES` (default 150)
 caps searches per scan. Cities are in `inmoscan/data.py`.
 
 DuckDuckGo is not included: it has no official API for full web results, only unofficial scrapers
 that get throttled. Google's Custom Search API closed to new customers, and Bing's was retired.
+
+Immowelt and Kleinanzeigen are read from Tavily's index, never by requesting the portals. Most indexed
+pages are result lists, so the offers in them are split up and link to the list, not to the offer itself.
+The index can be days or weeks old.
 
 ## Limits
 
@@ -48,8 +53,8 @@ that get throttled. Google's Custom Search API closed to new customers, and Bing
   extraction without written permission, so it is not a built-in source.
 - Prices and sizes from web search are read from text and can be wrong or out of date. Open the listing.
 - Homes that may lie outside the city are shown but not rated: a village near Madrid is not a cheap Madrid flat.
-- "Good price" compares asking prices of at least five listings found for the same city and type.
-  It ignores district and condition, and it is not a valuation.
+- "Good price" compares asking prices of at least five listings found for the same city and type,
+  in Germany within the postcode when it has eight or more. It ignores condition and, elsewhere, the district, and it is not a valuation.
 - The guide is orientation, not legal advice. Items marked *verify* were not confirmed with a source.
 - The page is for your own computer. It has no login, so do not expose it to the internet.
 

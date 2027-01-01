@@ -15,7 +15,7 @@ function el(tag, text, cls) {
 }
 
 function tag(x) {
-  const pct = Math.round(Math.abs(x.discount ?? 0) * 100), of = `median of ${x.comparables}`;
+  const pct = Math.round(Math.abs(x.discount ?? 0) * 100), of = `median of ${x.comparables} in ${x.zone ? "postcode " + x.zone : "the city"}`;
   if (x.rating === "good") return el("span", `Good price: ${pct}% below ${of}`, "tag good");
   if (x.rating === "suspicious") return el("span", `Suspiciously cheap: ${pct}% below ${of}`, "tag suspicious");
   if (x.rating === "normal") return el("span", `${pct}% ${x.discount >= 0 ? "below" : "above"} ${of}`, "tag");
@@ -36,6 +36,7 @@ function card(x) {
   li.append(el("p", [`${x.city}, ${names[x.country]}`, x.area && `${Math.round(x.area)} m²`,
     x.eur_m2 && `${money(x.eur_m2)}/m²`, x.rooms && `${x.rooms} room${x.rooms > 1 ? "s" : ""}`].filter(Boolean).join(" · "), "meta"), tag(x));
   if (x.total_eur) li.append(el("p", `With purchase costs: about ${money(hundreds(x.total_eur[0]))} to ${money(hundreds(x.total_eur[1]))}`, "meta"));
+  if (x.url.includes("#offer-")) li.append(el("p", "The link opens a results page. Look for this price and size there.", "meta"));
   if (x.risks.length) {
     const ul = el("ul", null, "risks");
     x.risks.forEach(r => ul.append(el("li", data.risks[r] || r)));

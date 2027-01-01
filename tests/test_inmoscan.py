@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from inmoscan import parse, scan, sources
+from inmoscan import german, parse, scan, sources
 from inmoscan.app import create_app
 from inmoscan.data import CITIES, GUIDES
 from inmoscan.db import DB
@@ -158,6 +158,62 @@ def test_tavily(monkeypatch):
     raw = list(sources.Tavily().search("PY", "Luque", "house", 1))[0]
     assert sent["json"]["country"] == "paraguay" and "Luque" in sent["json"]["query"]
     assert scan.normalise(raw, "PY", "Luque", "house", "t", FX)["price"] == 90000
+
+
+IMMOWELT = """Wohnung zum Kauf 99.000 € 2 Zimmer 58 m² Ebersdorf Chemnitz 09131
+
+1 / 10
+99.000 €1.707 €/m²
+Wohnung zum Kauf
+2 Zimmer
+·
+58 m²
+Ebersdorf, Chemnitz (09131)
+Langfristig vermietete Wohnung.
+1 / 10
+69.000 € 1.124 €/m² Wohnung zum Kauf · provisionsfrei 3 Zimmer · 61,4 m² · 1. Geschoss Lichtenwalde, Niederwiesa (09577) Schön."""
+
+
+def test_immowelt_list_is_split_into_offers():
+    got = list(german.offers({"url": "https://www.immowelt.de/suche/kaufen/x", "raw_content": IMMOWELT}, "Chemnitz"))
+    assert [(x["price"], x["area"], x["rooms"], x["in_city"]) for x in got] == [(99000, 58, 2, True), (69000, 61.4, 3, False)]
+    assert got[1]["title"] == "Wohnung, Lichtenwalde, Niederwiesa (09577)"
+    rows = [scan.normalise(x, "DE", "Chemnitz", "apartment", "t", FX) for x in got]
+    assert rows[0]["risks"] == ["tenanted"] and not rows[0]["overview"] and "#offer-" in rows[0]["url"]
+
+
+def test_kleinanzeigen_lists_and_ads():
+    def run(raw, url="https://www.kleinanzeigen.de/s-wohnung-kaufen/chemnitz/c196l3869", title="Chemnitz"):
+        return [(x["price"], x["area"], x["rooms"], x["in_city"])
+                for x in german.offers({"url": url, "title": title, "raw_content": raw}, "Chemnitz")]
+    assert run("909126 ChemnitzHelle Wohnung in ruhiger Lage...45,58 m² · 2 Zi.38.500 €Makler") == [(38500, 45.58, 2, True)]
+    assert run("1109130 ChemnitzMehrfamilienhaus mit Hof...741 m² · 20 Zi.599.000 €X") == []
+    assert run("Die Wohnung ist schön und hell...\n61 m² · 3 Zi.\n43.680 €\n") == [(43680, 61, 3, False)]
+    ad = "https://www.kleinanzeigen.de/s-anzeige/x/1"
+    assert run("3 Zimmer\n85.000 €\nWohnfläche 82,60 m²\nZimmer 3\n", ad) == [(85000, 82.6, 3, True)]
+
+
+def test_house_lists_leave_out_flats_and_blocks():
+    text = ("99.000 € 1.707 €/m² Haus zum Kauf 2 Zimmer · 58 m² Ebersdorf, Chemnitz (09131) Schöne 2-Raum-Wohnung. "
+            "299.000 € 1.000 €/m² Mehrfamilienhaus zum Kauf 9 Zimmer · 299 m² Ebersdorf, Chemnitz (09131) Ertrag. "
+            "199.000 € 1.990 €/m² Reihenhaus zum Kauf 4 Zimmer · 100 m² Ebersdorf, Chemnitz (09131) Mit Garten.")
+    page = {"url": "https://www.immowelt.de/suche/kaufen/haus", "raw_content": text}
+    assert [x["price"] for x in german.offers(page, "Chemnitz", "house")] == [199000]
+
+
+def test_rating_uses_the_postcode_when_it_has_enough_offers():
+    de = {"country": "DE", "city": "Berlin"}
+    cheap = [listing(f"a{i}", 100000 + i * 1000, title="W (12619)", **de) for i in range(8)]
+    dear = [listing(f"b{i}", 300000 + i * 1000, title="W (10115)", **de) for i in range(8)]
+    lone = [listing("c", 100000, title="W (13351)", **de)]
+    rows = {r["url"]: r for r in rate(cheap + dear + lone)}
+    assert rows["https://x.test/a0"]["rating"] == "normal" and rows["https://x.test/a0"]["zone"] == "12619"
+    assert rows["https://x.test/c"]["zone"] is None
+
+
+def test_offer_in_a_list_and_on_its_own_page_shows_once():
+    rows = rate([listing("l#offer-1", 90000), listing("own", 90000)])
+    assert [r["url"] for r in rows] == ["https://x.test/own"]
 
 
 class Fake:
