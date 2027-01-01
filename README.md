@@ -35,8 +35,9 @@ Spanish and English. Set it up once:
    or name places to scan only those.
 
 Each Monday it scans the places that are due and keeps the page's offers from the others, with the date they were
-checked. The large places in Germany and Spain are due every week, small islands, Ilmenau, Arnstadt and the Basque capitals every four weeks, the twelve largest
-Colombian cities every two weeks, everything else every four weeks (`weeks` in `inmoscan/data.py`). That is about 190
+checked. The large places in Germany and Spain are due every week, small islands, Hamburg, Hannover, their
+surroundings, Ilmenau, Arnstadt and the Basque capitals every four weeks, the twelve largest
+Colombian cities every two weeks, the eight smallest Colombian capitals every eight, everything else every four weeks (`weeks` in `inmoscan/data.py`). That is about 190
 Tavily credits a week, at most 200, so about 800 a month. If a scan is incomplete, the run fails and the old page stays.
 The public page (`--export FILE --public`) shows facts and a short description built from keywords in the ad,
 never the ad's own text, and asks search engines not to index it.
@@ -55,7 +56,7 @@ never the ad's own text, and asks search engines not to index it.
 | Mercado Libre API | Argentina, Uruguay, Colombia | `MELI_ACCESS_TOKEN` with search permission |
 | Watched pages | pages you choose | `watch.json`, see `watch.example.json` |
 
-A full scan makes one search per city and type, 196 with one web search source (342 Tavily credits). `MAX_QUERIES` (default 250)
+A full scan makes one search per city and type, 204 with one web search source (358 Tavily credits). `MAX_QUERIES` (default 250)
 caps searches per scan. Places are in `inmoscan/data.py`, in order of priority: cities and all islands with towns of their own
 in Germany (17) and Spain (11), the 32 departmental capitals of Colombia, then the other countries. `inmoscan/islands.py`
 says which municipality lies on which Spanish island.
@@ -75,8 +76,9 @@ The index can be days or weeks old.
   Example: infocasas.com.uy allows its result pages in robots.txt, but its terms (16.2) forbid automated
   extraction without written permission, so it is not a built-in source.
 - Prices and sizes from web search are read from text and can be wrong or out of date. Open the listing.
-- In Colombia an offer that states its estrato (official area rating, 1 to 6) is compared only with offers of the same
-  estrato, or within its district, and stays unrated if there are too few. Where an ad does not state it, the estrato of
+- Colombia: only homes in estrato 4 to 6 (official area rating, 1 to 6) are kept. Without a stated estrato the district
+  decides: by what ads say, else by `AREAS` in `inmoscan/colombian.py`, a list from general knowledge, not an official one.
+  Offers are compared within the same estrato, else the district, else the city. Where an ad does not state it, the estrato of
   its district is used if at least 3 ads name one and 75% agree; the page calls it "probably". Statements add up over scans.
 - Offers from result lists link to their own ad on Fincaraíz, Ciencuadras, pisos.com, Kleinanzeigen, Argenprop, Mudafy and partly
   yaencontre and Zonaprop, as far as

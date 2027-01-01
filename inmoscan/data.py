@@ -14,7 +14,7 @@ REVIEWED = "2027-01-01"
 # In order of priority: a scan with a credit limit starts with the first countries.
 CITIES = {
     "DE": ["Leipzig", "Chemnitz", "Magdeburg", "Halle (Saale)", "Gelsenkirchen", "Berlin",
-           "Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg", "Ilmenau", "Arnstadt", *islands.GERMAN],
+           "Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg", "Ilmenau", "Arnstadt", "Hamburg", "Hamburg (Umland)", "Hannover", "Hannover (Umland)", *islands.GERMAN],
     "ES": ["Valencia", "Alicante", "Murcia", "Almería", "Madrid", "Bilbao", "San Sebastián", "Vitoria", *islands.SPANISH],
     # Bogotá and the capitals of the other 31 departments.
     "CO": ["Bogotá", "Medellín", "Cali", "Barranquilla", "Cartagena", "Santa Marta", "San Andrés", "Pereira", "Bucaramanga",
@@ -32,7 +32,7 @@ _REGIONS = {
            "Berlin": ["Berlin"], "Thüringen": ["Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg", "Ilmenau", "Arnstadt"],
            "Mecklenburg-Vorpommern": ["Rügen", "Usedom", "Hiddensee", "Poel"],
            "Schleswig-Holstein": ["Sylt", "Fehmarn", "Föhr", "Amrum", "Pellworm", "Helgoland"],
-           "Niedersachsen": ["Borkum", "Juist", "Norderney", "Baltrum", "Langeoog", "Spiekeroog", "Wangerooge"]},
+           "Niedersachsen": ["Borkum", "Juist", "Norderney", "Baltrum", "Langeoog", "Spiekeroog", "Wangerooge", "Hannover", "Hannover (Umland)"], "Hamburg": ["Hamburg", "Hamburg (Umland)"]},
     "ES": {"Comunitat Valenciana": ["Valencia", "Alicante"], "Región de Murcia": ["Murcia"], "Andalucía": ["Almería"],
            "Comunidad de Madrid": ["Madrid"], "País Vasco": ["Bilbao", "San Sebastián", "Vitoria"], "Illes Balears": ["Mallorca", "Ibiza", "Menorca", "Formentera"],
            "Canarias": ["Tenerife", "Gran Canaria", "Lanzarote", "Fuerteventura", "La Palma", "La Gomera", "El Hierro"]},
@@ -43,9 +43,11 @@ _REGIONS = {
     "PA": {"Panamá": ["Ciudad de Panamá"], "Chiriquí": ["David"], "Panamá Oeste": ["Coronado", "La Chorrera"]},
 }
 REGION = {f"{c}/{city}": region for c, regions in _REGIONS.items() for region, cities in regions.items() for city in cities}
+# Hardly any home there is in estrato 4 to 6.
+_RARE = {"Quibdó", "Arauca", "Mocoa", "Leticia", "San José del Guaviare", "Inírida", "Mitú", "Puerto Carreño"}
 # Small markets change little and cost as many credits as large ones.
 # Nor is there a reason to renew the expensive Basque cities more often.
-_SMALL = {"Ilmenau", "Arnstadt", "Bilbao", "San Sebastián", "Vitoria", *islands.GERMAN[4:], "Formentera", "La Palma", "La Gomera", "El Hierro"}
+_SMALL = {"Hamburg", "Hamburg (Umland)", "Hannover", "Hannover (Umland)", "Ilmenau", "Arnstadt", "Bilbao", "San Sebastián", "Vitoria", *islands.GERMAN[4:], "Formentera", "La Palma", "La Gomera", "El Hierro"}
 
 # The weekly scan leaves these places out until that day (UTC), because January's free credits are used up.
 START = {"ES/San Sebastián": datetime(2027, 2, 1, tzinfo=timezone.utc), "ES/Vitoria": datetime(2027, 2, 1, tzinfo=timezone.utc)}
@@ -55,7 +57,7 @@ def weeks(country, city):
     """How many weeks a place's results stay before the weekly scan renews them."""
     if country in ("DE", "ES"):
         return 4 if city in _SMALL else 1
-    return 2 if city in CITIES["CO"][:12] else 4
+    return 2 if city in CITIES["CO"][:12] else 8 if city in _RARE else 4
 
 
 GUIDES = {

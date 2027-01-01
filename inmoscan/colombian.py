@@ -49,6 +49,31 @@ DEPARTMENT = {
 
 
 # "Estrato: 6", "estrato cuatro" and the portals' "Estrato" "•" "6", but not "estratos 3 y 4" or "estrato 3 habitaciones".
+# Districts that are mostly estrato 4, 5 or 6, by general knowledge and not from an official list: the estrato is
+# set block by block. They count only where no ad states the estrato. Names as score.same() writes them.
+AREAS = {city: set(plain(names).split(", ")) for city, names in {
+    "Cali": "ciudad jardin, pance, santa monica, santa monica residencial, normandia, juanambu, la arboleda, arboledas, santa rita, santa teresita, el peñon, cristales, tejares cristales, "
+            "multicentro, granada, versalles, san vicente, el ingenio, el lido, nueva tequendama, la flora, urbanizacion la flora, prados del norte, chipichape, los cambulos, san fernando, "
+            "san fernando viejo, san fernando nuevo, tejares de san fernando, valle del lili, lili, caney, el caney, ciudad capri, el limonar, el refugio, bochalema, primero de mayo, las quintas de don simon",
+    "Bogotá": "cedritos, chico, chico norte, chico norte et ii, chico norte et iii, chico norte ii, chico norte iii, chico reservado, chico navarra, los rosales, rosales, el nogal, antiguo country, el lago, chapinero alto, "
+              "santa barbara, santa barbara central, santa barbara occidental, santa barbara oriental, santa ana, santa ana oriental, santa ana occidental, santa paula, santa bibiana, san patricio, "
+              "la calleja, el contador, contador, bella suiza, altos de bella suiza, bosque medina, country club, la carolina, los cedros, batan, el batan, pasadena, puente largo, "
+              "colina campestre, gilmar, niza, niza norte, la alhambra, modelia, ciudad salitre, ciudad salitre occidental, ciudad salitre oriental, teusaquillo, la soledad, quinta paredes, "
+              "el refugio, la cabrera, virrey, emaus",
+    "Medellín": "el poblado, poblado, el tesoro, castropol, las palmas, via las palmas, provenza, patio bonito, los naranjos, los balsos, san lucas, la aguacatala, astorga, manila, el campestre, altos del poblado, cola del zorro, "
+                "milla de oro, santa maria de los angeles, laureles, laureles nogal, conquistadores, los conquistadores, la castellana, estadio, suramericana, carlos e restrepo, el velodromo, los colores, "
+                "loma de los bernal, la mota, belen rosales, lorena, bolivariana, simon bolivar, santa teresita, calasanz, calasanz parte alta",
+    "Barranquilla": "villa santos, riomar, altos de riomar, buenavista, villa carolina, altos del prado, alto prado, el prado, paraiso, el golf, miramar, ciudad jardin, villa campestre, villa country, el poblado, "
+                    "granadillo, altos del limon, la campiña, el tabor, los nogales, andalucia, nuevo horizonte, betania, las mercedes, el porvenir",
+    "Cartagena": "bocagrande, castillogrande, el laguito, laguito, manga, el cabrero, crespo, marbella, pie de la popa, serena del mar, el centro, centro historico, san diego, barcelona de indias, cielo mar",
+    "Santa Marta": "rodadero, el rodadero, rodadero reservado, pozos colorados, bello horizonte, bavaria, el prado, urbanizacion salguero, ub salguero, playa salguero, el jardin, jardin",
+    "Pereira": "pinares, pinares de san martin, cerritos, alamos, los alamos, circunvalar, circunvalar alamos, la villa, maraya, el jardin, jardin i etapa, jardin ii etapa, sector belmonte, belmonte, los rosales",
+    "Bucaramanga": "cabecera del llano, lagos del cacique, sotomayor, nuevo sotomayor, el prado, terrazas, conucos, altos de pan de azucar, pan de azucar, antiguo campestre, la floresta, el jardin, mejoras publicas, bolarqui, san alonso",
+    "Manizales": "palermo, la estrella, los rosales, laureles, belen, palogrande, milan, la camelia, la leonora, el cable, alto palermo, san marcel",
+    "Armenia": "norte de armenia, los profesionales, la castellana, laureles, alcazar, el nogal, la mariela, coinca",
+    "Ibagué": "piedra pintada, rincon de piedra pintada, hacienda piedra pintada, terrazas de piedra pintada, piedrapintada, el vergel, vergel, hacienda santa cruz, cadiz, interlaken, torre ladera",
+    "Cúcuta": "caobos, los caobos, la riviera, quinta oriental, br quinta oriental, quinta bosch, br la quinta, ceiba ii, la ceiba, br la ceiba, prados del este, colsag, los pinos, sayago",
+}.items()}
 _DIGIT = ["uno", "dos", "tres", "cuatro", "cinco", "seis"]
 _ESTRATO = re.compile(
     rf"\bestrato(?: socioecon[oó]mico)?(?:[\s:•·*#\\=-]|es\b)*(?P<n>[1-6]|{'|'.join(_DIGIT)})\b(?![.,]?\d|\s*(?:y|a|o|-)\s*[1-6]\b|\s*(?:hab|alcob|ba[ñn]o|m[²2t]))", re.I)

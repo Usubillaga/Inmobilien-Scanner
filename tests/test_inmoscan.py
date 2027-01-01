@@ -5,7 +5,7 @@ import pytest
 
 from inmoscan import colombian, german, parse, publish, scan, sources, spanish
 from inmoscan.app import create_app
-from inmoscan.data import CITIES, GUIDES
+from inmoscan.data import CITIES, GUIDES, weeks
 from inmoscan.db import DB
 from inmoscan.score import rate
 
@@ -437,7 +437,7 @@ def test_only_due_places_are_scanned(monkeypatch):
         cost = sum({"DE": 4, "ES": 6, "AR": 4}.get(c, 2) for c, _ in places)
         spent += cost if w > 5 else 0
         seen |= {f"{c}/{city}": at for c, city in places}
-    assert spent <= 1000 and max(at - t for t in seen.values()) <= 35 * day
+    assert spent <= 1000 and all(at - t <= (weeks(*p.split("/", 1)) + 1) * 7 * day for p, t in seen.items())
 
 
 def test_places_not_scanned_keep_their_offers():
@@ -544,10 +544,8 @@ def test_estrato_decides_the_comparison():
     alone = listing("a", 90000, title="Casa en Cali", snippet="Estrato 3.", **co)
     unknown = listing("u", 90000, title="Casa en Cali", snippet="", **co)
     rows = {x["url"]: x for x in rate(low + high + [alone, unknown])}
-    first = next(x for x in rows.values() if x["estrato"] == 2)
-    assert first["rating"] == "normal" and first["zone"] == "estrato 2" and first["comparables"] == 6
-    by = {x["estrato"]: x["rating"] for x in rows.values()}
-    assert by[3] == "unrated" and by[None] in ("good", "suspicious")
+    assert len(rows) == 9  # below estrato 4 or unknown: left out, and no yardstick
+    assert all(x["rating"] == "normal" and x["zone"] == "estrato 6" and x["comparables"] == 9 for x in rows.values())
     assert rate([listing("d", 1, title="Haus Estrato 4")])[0]["estrato"] is None
 
 
@@ -560,13 +558,16 @@ def test_estrato_follows_from_the_district():
     got = {u.split("/")[-1]: (x["estrato"], x["estrato_likely"]) for u, x in rows.items()}
     assert got["LaurelesNone0"] == (5, True) and got["Laureles50"] == (5, False)
     assert rows["https://x.test/LaurelesNone0"]["zone"] == "estrato 5" and rows["https://x.test/LaurelesNone0"]["comparables"] == 6
-    assert got["BelénNone0"] == (None, False)  # two ads are too few
-    assert got["CentroNone0"] == (None, False)  # the ads disagree
+    assert not any(u.startswith("Belén") for u in got)
+    assert [u for u in got if u.startswith("Centro")] == ["Centro40", "Centro41"]  # the ads disagree about the district
     from inmoscan.score import estratos
     first = estratos(ads(2, "Belén", 3, 100000))
     assert first == {"Medellín/belen": {"100000-50": 3, "100700-50": 3}}
-    later = rate(ads(1, "Belén", 3, 120000) + ads(1, "Belén", None, 90000), first)  # statements of an earlier scan count
-    assert [x["estrato"] for x in later] == [3, 3]
+    # Statements of an earlier scan count, also against what the district is known for.
+    first = estratos(ads(2, "Conquistadores", 4, 100000))
+    later = rate(ads(1, "Conquistadores", 4, 120000) + ads(1, "Conquistadores", None, 90000), first)
+    assert [x["estrato"] for x in later] == [4, 4]
+    assert rate(ads(1, "Conquistadores", None, 90000)) and not rate(ads(1, "Conquistadores", None, 90000), estratos(ads(3, "Conquistadores", 3, 100000)))
 
 
 def test_every_place_has_a_state():
@@ -686,3 +687,23 @@ def test_places_wait_for_their_start(monkeypatch):
     monkeypatch.setattr(scan, "active", lambda: ([sources.SPANISH], []))
     january, february = 1799700000, 1801440000  # 11 January and 1 February 2027
     assert ("ES", "Vitoria") not in scan.due({}, 999, january) and ("ES", "Vitoria") in scan.due({}, 999, february)
+
+
+def test_renovation_is_a_reason_for_a_low_price():
+    from inmoscan.parse import risks
+    for text in ("Reihenmittelhaus-sanierungsbedürftig - in Suhl", "Haus mit Sanierungsbedarf", "unsaniertes Haus", "Modernisierungsbedürftig", "Piso que necesita reforma", "Casa a reformar"):
+        assert "renovation" in risks(text), text
+    for text in ("frisch saniert", "voll renoviertes Haus", "Piso con reforma integral reciente"):
+        assert "renovation" not in risks(text), text
+    rows = rate([listing(f"a{i}", 200000 + i * 1000) for i in range(6)] + [listing("old", 90000, snippet="sanierungsbedürftig", risks=["renovation"])])
+    assert rows[-1]["rating"] == "reason" and rows[0]["comparables"] == 6
+
+
+def test_surroundings_of_hamburg_and_hannover():
+    assert german.in_city("22844", "Hamburg (Umland)") and not german.in_city("22844", "Hamburg") and german.in_city("22765", "Hamburg")
+    assert german.in_city("30880", "Hannover (Umland)") and german.in_city("30449", "Hannover")
+    ad = "Haus bei Hamburg\n\n250.000 €\n\n{} Musterort\n\nWohnfläche\n\n100 m²\n\nZimmer\n\n4\n"
+    def inside(code, city):
+        x, = german.offers({"url": "https://www.kleinanzeigen.de/s-anzeige/haus/1-208-1", "title": "Haus bei Hamburg", "raw_content": ad.format(code)}, city, "house")
+        return x["in_city"]
+    assert inside("25421", "Hamburg (Umland)") and not inside("25421", "Hamburg") and not inside("20095", "Hamburg (Umland)")

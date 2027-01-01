@@ -110,6 +110,7 @@ function card(x) {
   a.href = x.url.replace(/#offer-.*/, ""); a.target = "_blank"; a.rel = "noopener noreferrer";
   h.append(a);
   li.append(h);
+  if (needsWork(x)) li.append(el("p", t("Needs renovation") + (x.country === "DE" && lang !== "de" ? " (sanierungsbedürftig)" : ""), "work"));
   if (x.price) {
     const p = el("div", x.price_eur ? money(x.price_eur) : money(x.price, x.currency), "price");
     li.append(p);
@@ -117,8 +118,7 @@ function card(x) {
   }
   li.append(el("p", [[...new Set([x.city, region(x), t(names[x.country])])].join(", "), x.area && `${num(x.area)} m²`,
     x.eur_m2 && `${money(x.eur_m2)}/m²`, x.rooms && t("{n} rooms", {n: x.rooms}), x.estrato && t(x.estrato_likely ? "probably estrato {n}" : "estrato {n}", {n: x.estrato})].filter(Boolean).join(" · "), "meta"), tag(x));
-  if (x.country === "CO" && !x.estrato && ["good", "suspicious"].includes(x.rating))
-    li.append(el("p", t("Estrato unknown: the low price may only reflect the area."), "meta"));
+  if (x.country === "CO" && !x.estrato) li.append(el("p", t("The district is mostly estrato 4 to 6. Ask for the estrato of this home."), "meta"));
   if (about(x)) li.append(el("p", about(x), "about"));
   if (x.total_eur) li.append(el("p", t("With purchase costs: about {a} to {b}", {a: money(hundreds(x.total_eur[0])), b: money(hundreds(x.total_eur[1]))}), "meta"));
   const go = el("a", t(direct(x) ? "Open the ad" : "Open the portal's list"), "go");
@@ -148,6 +148,7 @@ function card(x) {
   return li;
 }
 
+const needsWork = x => x.risks.includes("renovation");
 const doubtful = x => x.rating === "suspicious" || x.rating === "reason";
 const SORT = {
   // Suspicious prices go last, so the "best" results are not the likeliest scams.
@@ -225,7 +226,7 @@ function render() {
     (!f.place.value || f.place.value === `${x.country}/${x.city}`) &&
     (mine || (show === "leads" ? !x.price : x.price && (x.price_eur == null || (x.price_eur >= min && x.price_eur <= max)))) &&
     (show !== "good" || x.rating === "good"));
-  const list = found.filter(x => mine || !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length) && !(f.nolist.checked && !direct(x)) && !(f.noold.checked && old(x)))
+  const list = found.filter(x => mine || !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length) && !(f.nowork.checked && needsWork(x)) && !(f.nolist.checked && !direct(x)) && !(f.noold.checked && old(x)))
     .sort(SORT[f.sort.value]);
   if (f.arrange.value || f.place.value || mine) {
     $("results").replaceChildren(...list.slice(0, shown).map(card));

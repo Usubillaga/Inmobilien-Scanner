@@ -5,7 +5,7 @@ from statistics import median
 
 from . import islands
 from .parse import plain
-from .colombian import estrato, is_city
+from .colombian import AREAS, estrato, is_city
 from .spanish import PORTALS
 
 MIN_COMPARABLES = 5
@@ -13,7 +13,7 @@ MIN_IN_ZONE = 8  # with this many, compare within the postcode or district inste
 MIN_STATEMENTS, AGREE = 3, 0.75  # ads that must name a district's estrato, and the share that must agree
 GOOD = 0.20        # at least 20% below the median
 # These explain a low price: such an offer is no bargain and no yardstick for others.
-REASONS = {"bare_ownership", "occupied", "leasehold", "possession_only", "auction", "share"}
+REASONS = {"bare_ownership", "occupied", "leasehold", "possession_only", "auction", "share", "renovation"}
 SUSPICIOUS = 0.50  # so far below that an error, a hidden defect or fraud is likelier
 
 
@@ -86,6 +86,7 @@ def same(zone):
 
 
 def rate(listings, known=None):
+    """Adds the rating. Colombian offers stay only if they are, as far as known, in estrato 4, 5 or 6."""
     listings = unique(listings)
     districts = estratos(listings, known)
 
@@ -94,6 +95,11 @@ def rate(listings, known=None):
         zone = x["country"] == "CO" and same(zone_of(x))
         return level_of(x) or (likely(districts.get(f"{x['city']}/{zone}")) if zone else None)
 
+    def good_area(x):
+        level = level_near(x)
+        return int(level[-1]) >= 4 if level else x["in_city"] and same(zone_of(x)) in AREAS.get(x["city"], ())
+
+    listings = [x for x in listings if x["country"] != "CO" or (not x["overview"] and good_area(x))]
     groups = defaultdict(dict)
     for x in listings:
         x["eur_m2"] = None
@@ -115,8 +121,7 @@ def rate(listings, known=None):
             comps = groups.get((*place, same(x["zone"])), {})
             if x["zone"] is None or len(comps) < MIN_IN_ZONE:
                 x["zone"] = None
-                # Against the whole city, a home in a low estrato would always look cheap.
-                comps = {} if level else groups.get((*place, None), {})
+                comps = groups.get((*place, None), {})
         x["comparables"] = len(comps)
         x["discount"] = None
         if x["overview"]:

@@ -120,6 +120,8 @@ class Portals:
 
     def full(self, city):
         """The place as it is searched for."""
+        if city in german.TOWNS:
+            return german.TOWNS[city]
         if city in spanish.FULL:
             return spanish.FULL[city]
         if city in argentine.FULL:
@@ -164,7 +166,7 @@ SPANISH = Portals("yaencontre, Idealista and pisos.com", "ES", "spain", spanish.
 
 # One search for all three: each of Colombia's 32 capitals costs two credits.
 COLOMBIAN = Portals("Fincaraíz, Ciencuadras and Properati", "CO", "colombia", (" ".join(colombian.PORTALS),),
-                    {"apartment": "apartamentos en venta en {}", "house": "casas en venta en {}"}, colombian.offers)
+                    {"apartment": "apartamentos en venta en {} estrato 4 5 6", "house": "casas en venta en {} estrato 4 5 6"}, colombian.offers)
 
 
 # Four credits per city: Mudafy hardly shows up in a search together with the other two. The city's full name keeps out the province of the same name.
@@ -337,6 +339,16 @@ def from_jsonld(html, base):
                            "rooms": _positive(x.get("numberOfBedrooms") or home.get("numberOfBedrooms"))}
             else:
                 stack.extend(v for v in x.values() if isinstance(v, (dict, list)))
+
+
+def tavily_usage():
+    """"412 of 1000" credits used this month, or None. The question itself is free."""
+    try:
+        r = requests.get("https://api.tavily.com/usage", timeout=20, headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"})
+        account = _json(r, "Tavily")["account"]
+        return f"{account['plan_usage']} of {account['plan_limit']}"
+    except (KeyError, TypeError, RuntimeError, requests.RequestException):
+        return None
 
 
 def active():

@@ -38,13 +38,15 @@ def create_app(path, demo=False):
 
     def payload(known=None):
         ready, missing = active()
-        rows = rate(db.listings(), known)
+        found = db.listings()
+        said = estratos(found, known)  # also what ads say about districts that rate() leaves out
+        rows = rate(found, known)
         for x in rows:
             lo, hi = GUIDES[x["country"]]["costs"]
             x["total_eur"] = [x["price_eur"] * (1 + p / 100) for p in (lo, hi)] if x["price_eur"] else None
             x.update({"features": [], "year": None} if x["overview"] else describe(x))
         return dict(listings=rows, risks=RISK_TEXT, texts=TEXTS, updated=max((x["last_seen"] for x in rows), default=None),
-                    scanned=db.get("scanned")[0] or {}, islands=sorted(islands.ALL), regions=REGION, estratos=estratos(rows, known), status=scanner.status, demo=demo, sources=[s.name for s in ready],
+                    scanned=db.get("scanned")[0] or {}, islands=sorted(islands.ALL), regions=REGION, estratos=said, status=scanner.status, demo=demo, sources=[s.name for s in ready],
                     missing=[{"name": s.name, "env": s.env} for s in missing])
 
     @app.get("/api/data")

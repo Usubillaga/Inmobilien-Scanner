@@ -68,7 +68,7 @@ RISKS = [
      "Auction or repossession: usually no warranty, often no viewing, deposit needed."),
     ("share", r"miteigentumsanteil am haus|proindiviso|cuota indivisa|parte indivisa|fractional|time ?share|multipropiedad|\d+/\d+ partes|partes del pleno dominio",
      "A share of the property, not all of it."),
-    ("renovation", r"sanierungsbed[üu]rftig|renovierungsbed[üu]rftig|abriss|a reformar|para reformar|a refaccionar|para refaccionar|para demoler|para remodelar|en ruinas?|fixer",
+    ("renovation", r"(?:sanierungs|renovierungs|modernisierungs)-?(?:bed[üu]rftig|bedarf)|sanierungsobjekt|(?<![a-zäöü])unsaniert|\bzu sanieren|handwerkerhaus|f[üu]r handwerker|abriss|a reformar|para reformar|(?:necesita|requiere|precisa)n? (?:una )?(?:reforma|remodelaci[oó]n)|a refaccionar|para refaccionar|para demoler|para remodelar|en ruinas?|fixer",
      "Needs major work: get a builder's quote before comparing the price."),
     ("off_plan", r"en pozo|sobre planos?|en planos|preventa|off[- ]plan|en construcci[oó]n|obra nueva|neubauprojekt|projekteinheit|erstbezug|niedrigenergiehaus|ausbauhaus|fertighaus|bausatzhaus|traumhaus",
      "New or not built yet: developer and delay risk. Catalogue houses often exclude the plot."),

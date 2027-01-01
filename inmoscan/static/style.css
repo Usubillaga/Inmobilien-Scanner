@@ -50,3 +50,4 @@ footer{color:var(--soft);font-size:.85rem;padding-top:24px;padding-bottom:32px}
 #status{scroll-margin-top:12px}
 #results .hide{align-self:end;width:auto;min-height:36px;font-size:.875rem;background:var(--card);color:var(--accent);border-color:var(--line)}
 #results .go{align-self:start;font-weight:600}
+.work{margin:0;align-self:start;border-radius:6px;padding:2px 8px;font-size:.9rem;font-weight:700;background:var(--warnbg);color:var(--warn)}

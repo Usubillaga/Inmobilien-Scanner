@@ -11,7 +11,7 @@ from . import parse
 from .data import CITIES, START, weeks
 from .db import DB
 from .publish import read
-from .sources import SourceError, active, clean_url, usable
+from .sources import SourceError, active, tavily_usage, clean_url, usable
 
 FX_URL = "https://open.er-api.com/v6/latest/EUR"
 
@@ -179,6 +179,7 @@ def main():
             print(f"{site}: {n} pages {what}")
         if countries == ["CO"]:
             print("\n".join(getattr(source, "empty", [])[:40]))
+    print("Tavily credits used this month:", tavily_usage())
     for e in s.status["errors"]:
         print("!", e)
     if not s.status["complete"]:

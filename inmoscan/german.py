@@ -18,6 +18,10 @@ POSTCODES = {
     "Erfurt": [(99084, 99099)], "Jena": [(7743, 7749)], "Weimar": [(99423, 99427)], "Gera": [(7545, 7553)],
     "Suhl": [(98527, 98530)], "Altenburg": [(4600, 4600)],
     "Ilmenau": [(98693, 98694), (98704, 98704), (98708, 98708)], "Arnstadt": [(99310, 99310)],
+    "Hamburg": [(20095, 21149), (22041, 22769)], "Hannover": [(30159, 30669)],
+    "Hamburg (Umland)": [(21217, 21279), (21423, 21423), (21435, 21435), (21465, 21465), (21502, 21529), (21614, 21614), (21629, 21629),
+                         (22844, 22969), (24558, 24568), (25335, 25337), (25421, 25499)],
+    "Hannover (Umland)": [(30823, 30989), (31275, 31275), (31303, 31319), (31515, 31515), (31535, 31535), (31832, 31832)],
     # 17438 (Wolgast) and 17440 are left out: they are mostly mainland.
     "Rügen": [(18528, 18528), (18546, 18546), (18551, 18556), (18569, 18586), (18609, 18609)],
     "Usedom": [(17406, 17406), (17419, 17429), (17449, 17459)], "Hiddensee": [(18565, 18565)],
@@ -26,6 +30,8 @@ POSTCODES = {
     "Juist": [(26571, 26571)], "Norderney": [(26548, 26548)], "Baltrum": [(26579, 26579)], "Langeoog": [(26465, 26465)],
     "Spiekeroog": [(26474, 26474)], "Wangerooge": [(26486, 26486)],
 }
+# Towns to search for where the place is a city's surroundings.
+TOWNS = {"Hamburg (Umland)": "Pinneberg Norderstedt Ahrensburg Seevetal Umland Hamburg", "Hannover (Umland)": "Garbsen Langenhagen Laatzen Lehrte Region Hannover"}
 _NUM = r"\d[\d.]*(?:,\d+)?"
 # "99.000 € 1.707 €/m² Wohnung zum Kauf 2 Zimmer · 58 m² · EG Ebersdorf, Chemnitz (09131) ..."
 _IMMOWELT = re.compile(
@@ -85,7 +91,9 @@ def _offers(page, city):
             if found and size:
                 rooms = re.search(rf"^\W*Zimmer[\s*:|]+({_NUM})", raw, re.M)
                 name = raw.split("\n", 1)[0].strip() or title
-                yield _row(url, name, raw[:1500], found[0], number(size[1]), rooms and number(rooms[1]), here)
+                code = re.search(r"\b(\d{5}) [A-ZÄÖÜ]", raw[:1500])
+                inside = in_city(code[1], city) if code else here and city not in TOWNS
+                yield _row(url, name, raw[:1500], found[0], number(size[1]), rooms and number(rooms[1]), inside)
             return
         if page.get("ads"):
             for address, name, text in links.cards(page):
