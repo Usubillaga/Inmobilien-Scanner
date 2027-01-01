@@ -4,6 +4,7 @@ Guide entries are (text, checked). checked=True: backed by a source listed for
 that country, read in search results on REVIEWED. checked=False: general
 knowledge that was not confirmed, so the page tells the reader to verify it.
 """
+from datetime import datetime, timezone
 
 from . import islands
 from .colombian import DEPARTMENT
@@ -14,7 +15,7 @@ REVIEWED = "2027-01-01"
 CITIES = {
     "DE": ["Leipzig", "Chemnitz", "Magdeburg", "Halle (Saale)", "Gelsenkirchen", "Berlin",
            "Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg", "Ilmenau", "Arnstadt", *islands.GERMAN],
-    "ES": ["Valencia", "Alicante", "Murcia", "Almería", "Madrid", *islands.SPANISH],
+    "ES": ["Valencia", "Alicante", "Murcia", "Almería", "Madrid", "Bilbao", "San Sebastián", "Vitoria", *islands.SPANISH],
     # Bogotá and the capitals of the other 31 departments.
     "CO": ["Bogotá", "Medellín", "Cali", "Barranquilla", "Cartagena", "Santa Marta", "San Andrés", "Pereira", "Bucaramanga",
            "Cúcuta", "Ibagué", "Armenia", "Manizales", "Villavicencio", "Pasto", "Montería", "Neiva", "Popayán", "Valledupar",
@@ -33,7 +34,7 @@ _REGIONS = {
            "Schleswig-Holstein": ["Sylt", "Fehmarn", "Föhr", "Amrum", "Pellworm", "Helgoland"],
            "Niedersachsen": ["Borkum", "Juist", "Norderney", "Baltrum", "Langeoog", "Spiekeroog", "Wangerooge"]},
     "ES": {"Comunitat Valenciana": ["Valencia", "Alicante"], "Región de Murcia": ["Murcia"], "Andalucía": ["Almería"],
-           "Comunidad de Madrid": ["Madrid"], "Illes Balears": ["Mallorca", "Ibiza", "Menorca", "Formentera"],
+           "Comunidad de Madrid": ["Madrid"], "País Vasco": ["Bilbao", "San Sebastián", "Vitoria"], "Illes Balears": ["Mallorca", "Ibiza", "Menorca", "Formentera"],
            "Canarias": ["Tenerife", "Gran Canaria", "Lanzarote", "Fuerteventura", "La Palma", "La Gomera", "El Hierro"]},
     "CO": {"Bogotá, D. C.": ["Bogotá"]} | {region: [city] for city, region in DEPARTMENT.items()},
     "AR": {"Ciudad Autónoma de Buenos Aires": ["Buenos Aires"], "Córdoba": ["Córdoba"], "Santa Fe": ["Rosario"], "Mendoza": ["Mendoza"]},
@@ -43,7 +44,11 @@ _REGIONS = {
 }
 REGION = {f"{c}/{city}": region for c, regions in _REGIONS.items() for region, cities in regions.items() for city in cities}
 # Small markets change little and cost as many credits as large ones.
-_SMALL = {"Ilmenau", "Arnstadt", *islands.GERMAN[4:], "Formentera", "La Palma", "La Gomera", "El Hierro"}
+# Nor is there a reason to renew the expensive Basque cities more often.
+_SMALL = {"Ilmenau", "Arnstadt", "Bilbao", "San Sebastián", "Vitoria", *islands.GERMAN[4:], "Formentera", "La Palma", "La Gomera", "El Hierro"}
+
+# The weekly scan leaves these places out until that day (UTC), because January's free credits are used up.
+START = {"ES/San Sebastián": datetime(2027, 2, 1, tzinfo=timezone.utc), "ES/Vitoria": datetime(2027, 2, 1, tzinfo=timezone.utc)}
 
 
 def weeks(country, city):
@@ -92,7 +97,7 @@ GUIDES = {
         "requirements": [
             ("NIE (foreigner identification number), needed to sign and pay tax.", True),
             ("A non-resident bank account needs the NIE and a non-residence certificate.", True),
-            ("Check the ITP of the region where the home is. Examples: Madrid about 6%, Andalusia 7%. Sources conflict on Valencia (9% or 10%) and the top Catalan rate.", True),
+            ("Check the ITP of the region where the home is. Examples: Madrid about 6%, Andalusia 7%. Sources conflict on Valencia (9% or 10%), the top Catalan rate and the Basque Country, which sets its own taxes (4% or 7%; 2.5% for some smaller main homes).", True),
             ("Non-EU buyers may need military authorisation for rural land in certain strategic areas.", False),
         ],
         "advice": [
@@ -113,6 +118,7 @@ GUIDES = {
             ("Government portal: taxes when buying", "https://administracion.gob.es/pag_Home/es/Tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/compraventa-bienes-inmuebles/impuestos.html"),
             ("Non-resident purchase, NIE and golden visa", "https://wiki.private.law/en/spain-property-purchase"),
             ("ITP 2026 by region", "https://www.gibobs.com/blog/itp-2026/"),
+            ("ITP in the Basque Country", "https://infoitp.es/pais-vasco/"),
         ],
         "portals": [("Idealista", "https://www.idealista.com"), ("Fotocasa", "https://www.fotocasa.es"), ("Official auctions (BOE)", "https://subastas.boe.es")],
     },

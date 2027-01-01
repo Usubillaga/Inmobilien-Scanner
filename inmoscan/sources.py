@@ -120,6 +120,8 @@ class Portals:
 
     def full(self, city):
         """The place as it is searched for."""
+        if city in spanish.FULL:
+            return spanish.FULL[city]
         if city in argentine.FULL:
             return argentine.FULL[city]
         if city in colombian.DEPARTMENT:
@@ -176,7 +178,7 @@ class Idealista:
     env = ("IDEALISTA_KEY", "IDEALISTA_SECRET")
     countries = {"ES"}
     centers = {"Madrid": "40.4168,-3.7038", "Valencia": "39.4699,-0.3763", "Alicante": "38.3452,-0.4810",
-               "Murcia": "37.9922,-1.1307", "Almería": "36.8340,-2.4637"}
+               "Murcia": "37.9922,-1.1307", "Almería": "36.8340,-2.4637", "Bilbao": "43.2630,-2.9350", "San Sebastián": "43.3183,-1.9812", "Vitoria": "42.8467,-2.6716"}
     _token = None
 
     def search(self, country, city, kind, max_eur):

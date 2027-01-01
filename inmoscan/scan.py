@@ -8,7 +8,7 @@ from pathlib import Path
 import requests
 
 from . import parse
-from .data import CITIES, weeks
+from .data import CITIES, START, weeks
 from .db import DB
 from .publish import read
 from .sources import SourceError, active, clean_url, usable
@@ -63,6 +63,8 @@ def due(scanned, credits, now):
     waiting = []
     for country, cities in CITIES.items():
         for city in cities:
+            if f"{country}/{city}" in START and now < START[f"{country}/{city}"].timestamp():
+                continue
             # Two days early is fine: the weekly start time varies.
             late = (now - scanned.get(f"{country}/{city}", 0)) / 86400 - 7 * weeks(country, city)
             if late >= -2:

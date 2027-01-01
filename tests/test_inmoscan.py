@@ -664,3 +664,25 @@ def test_argentine_lists():
     x, = argentine.offers(markdown(mud, raw), "Mendoza", "house")
     assert (x["price"], x["area"], x["rooms"], x["title"], x["url"].split("-")[-1]) == (150000, 100, 3, "Casa en Quinta Sección, Mendoza", "820118")
     assert not list(argentine.offers(markdown(mud, raw), "Mendoza"))
+
+
+def test_basque_cities_in_both_languages():
+    raw = "Precio\nPrecio del inmueble: 300.000 €\nPrecio por m²: 3.000 €/m²\nPiso."
+    def inside(place, city):
+        return spain("https://www.idealista.com/inmueble/1", raw, f"Piso en venta en {place} — idealista", city)[0][3]
+    for place in ("Calle X, Gros, Donostia-San Sebastián", "Gros, San Sebastián", "Gros, Donostia / San Sebastián"):
+        assert inside(place, "San Sebastián")
+    assert not inside("Centro, San Sebastián de los Reyes", "San Sebastián") and not inside("Centro, Irun", "San Sebastián")
+    assert inside("Salburua, Vitoria - Gasteiz", "Vitoria") and inside("Abando, Bilbao", "Bilbao") and not inside("Centro, Barakaldo", "Bilbao")
+    pisos = "300.000 €\nPiso en Calle X\n{}\n3 habs.\n1 baño\n100 m²\nTexto\n"
+    url = "https://www.pisos.com/venta/pisos-bilbao/"
+    assert spain(url, pisos.format("Abando (Distrito Abando. Bilbao)"), city="Bilbao")[0][3:] == (True, "Piso en Abando, Bilbao")
+    assert not spain(url, pisos.format("Cruces (Distrito Cruces. Barakaldo)"), city="Bilbao")[0][3]
+    lists = "https://www.yaencontre.com/venta/pisos/vitoria-gasteiz/distrito-centro"
+    assert spain(lists, "134.500€\n4 habs.2 baños178 m²\nX.\n", city="Vitoria")[0][3:] == (True, "Piso en Centro, Vitoria")
+
+
+def test_places_wait_for_their_start(monkeypatch):
+    monkeypatch.setattr(scan, "active", lambda: ([sources.SPANISH], []))
+    january, february = 1799700000, 1801440000  # 11 January and 1 February 2027
+    assert ("ES", "Vitoria") not in scan.due({}, 999, january) and ("ES", "Vitoria") in scan.due({}, 999, february)

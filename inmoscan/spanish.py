@@ -12,8 +12,13 @@ from .parse import number, plain
 PORTALS = ("yaencontre.com", "idealista.com", "pisos.com")
 _NUM = r"\d[\d.]*(?:,\d+)?"
 # How each portal writes the city itself, as opposed to the province of the same name.
-SLUG = {"Alicante": "alicante-alacant"}
+SLUG = {"Alicante": {"alicante-alacant"}, "San Sebastián": {"donostia-san-sebastian", "san-sebastian-donostia", "donostia", "san-sebastian"},
+        "Vitoria": {"vitoria-gasteiz", "vitoria"}}
+# The city as it is searched for; "San Sebastián capital" would also bring towns of the same name.
+FULL = {"Bilbao": "Bilbao, Bizkaia", "San Sebastián": "Donostia-San Sebastián, Gipuzkoa", "Vitoria": "Vitoria-Gasteiz, Álava"}
 TOWN = {"Valencia": {"valencia"}, "Alicante": {"alicante", "alicante / alacant", "alicante/alacant"}}
+# Basque cities, in either language or both. The provinces have other names.
+_BASQUE = {"San Sebastián": r"(?:donostia|san sebastian)(?:\W+(?:donostia|san sebastian))?", "Vitoria": r"(?:vitoria|gasteiz)(?:\W+gasteiz)?", "Bilbao": r"bilbao|bilbo"}
 # Idealista writes small towns as "Mula, Río Mula, Murcia": town, district of the province, province.
 _COMARCA = re.compile(
     r"^(?:rio mula|vega (?:media|alta|del)|noroeste|altiplano|(?:alto|bajo) guadalentin|campo de cartagena|mar menor|oriental"
@@ -40,6 +45,8 @@ _PISOS_OWN = re.compile(
 
 
 def _is_town(name, city):
+    if city in _BASQUE:
+        return bool(re.fullmatch(rf"(?:{_BASQUE[city]})(?: capital)?", plain(name).strip()))
     return plain(name).strip() in TOWN.get(city, {plain(city)})
 
 
@@ -74,7 +81,7 @@ def _offers(page, city):
     elif "yaencontre.com/" in url:
         own = "/inmueble-" in url
         here = re.search(r"/(?:venta|venda)/(pisos|casas|cases)/([^/?]+)", url)
-        in_list = bool(here) and here[2] == SLUG.get(city, plain(city))
+        in_list = bool(here) and here[2] in SLUG.get(city, {plain(city)})
         place = city
         if here and city in islands.ALL:
             place = islands.town(here[2], city) or city
@@ -115,6 +122,8 @@ def _offers(page, city):
             town = {"alicante - alacant", "alicante alacant"} if city == "Alicante" else {f"{plain(city)} capital"}
             where = plain(m["place"]).strip()
             inside = where in town or any(where.endswith(f"{t})") for t in town)
+            if city in _BASQUE:  # "Abando (Distrito Abando. Bilbao)"
+                inside = _is_town(re.split(r"\(|\. ", where)[-1].rstrip(")"), city)
             place = m["place"].strip()
             if city in islands.ALL:
                 outer = re.search(r"\(([^()]*)\)$", place)
