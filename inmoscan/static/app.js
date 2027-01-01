@@ -55,6 +55,30 @@ function about(x) {
     x.year && t("Built around {y}.", {y: x.year})].filter(Boolean).join(" ");
 }
 
+// What the home could earn when let by the month: the area's average rent per m² times its size.
+// Large homes earn less per m², so what exceeds 100 m² counts half (a rule of thumb).
+// No estimate where the offer is not the whole home, free to let, at a real price and in that place.
+const NO_RENT = ["bare_ownership", "occupied", "leasehold", "possession_only", "auction", "share"];
+const HIGH_YIELD = 0.12;
+function rent(x) {
+  const key = `${x.country}/${x.city}`;
+  const r = data.rents?.[`${key}/${(x.place || "").split(",")[0].trim().toLowerCase()}`] || data.rents?.[key];
+  if (!r || !x.area || !x.price_eur || ["overview", "elsewhere", "suspicious"].includes(x.rating) || x.risks.some(k => NO_RENT.includes(k))) return null;
+  const month = r.m2 * (Math.min(x.area, 100) + Math.max(x.area - 100, 0) / 2);
+  return {month, of: r.of, url: r.url, year: needsWork(x) ? null : month * 12 / x.price_eur};
+}
+function rentLines(x) {
+  const r = rent(x);
+  if (!r) return [];
+  const p = el("p", t(r.year ? "Estimated rent: about {r} a month · {y}% a year before costs" : "Estimated rent once renovated: about {r} a month",
+    {r: money(Math.round(r.month / 10) * 10), y: num((r.year || 0) * 100, 1)}), "rent");
+  const from = el("p", null, "meta"), a = el("a", t("average rent: {p}", {p: r.of}));
+  a.href = r.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+  from.append(a);
+  if (r.year > HIGH_YIELD) from.append(" · " + t("Unusually high: the home or its area probably rents below average."));
+  return [p, from];
+}
+
 // Offers the visitor has hidden, kept in this browser. The key has no address, as the
 // same offer turns up under another one after the next scan.
 const idOf = x => x.price ? [x.country, x.city, x.type, Math.round(x.price), Math.round(x.area || 0)].join("|") : x.url;
@@ -121,6 +145,7 @@ function card(x) {
   if (x.country === "CO" && !x.estrato) li.append(el("p", t("The district is mostly estrato 4 to 6. Ask for the estrato of this home."), "meta"));
   if (about(x)) li.append(el("p", about(x), "about"));
   if (x.total_eur) li.append(el("p", t("With purchase costs: about {a} to {b}", {a: money(hundreds(x.total_eur[0])), b: money(hundreds(x.total_eur[1]))}), "meta"));
+  li.append(...rentLines(x));
   const go = el("a", t(direct(x) ? "Open the ad" : "Open the portal's list"), "go");
   go.href = a.href; go.target = "_blank"; go.rel = "noopener noreferrer";
   li.append(go);
@@ -150,11 +175,14 @@ function card(x) {
 
 const needsWork = x => x.risks.includes("renovation");
 const doubtful = x => x.rating === "suspicious" || x.rating === "reason";
+const yieldRank = x => { const y = rent(x)?.year ?? -1; return y > HIGH_YIELD ? HIGH_YIELD - y : y < 0 ? -99 : y; };
 const SORT = {
   // Suspicious prices go last, so the "best" results are not the likeliest scams.
   discount: (a, b) => doubtful(a) - doubtful(b) || (b.discount ?? -9) - (a.discount ?? -9),
   price: (a, b) => (a.price_eur ?? Infinity) - (b.price_eur ?? Infinity) || 0,
   m2: (a, b) => (a.eur_m2 ?? 1e12) - (b.eur_m2 ?? 1e12),
+  // Implausibly high estimates go after the plausible ones, offers without one last.
+  yield: (a, b) => yieldRank(b) - yieldRank(a),
   new: (a, b) => seen(b) - seen(a) || b.rank - a.rank || SORT.discount(a, b),
 };
 const chosen = () => [...form.elements.country].filter(i => i.checked).map(i => i.value);

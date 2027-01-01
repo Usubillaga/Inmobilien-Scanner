@@ -31,6 +31,13 @@ Sort by|Sortieren nach|Ordenar por
 Furthest below median|Am weitesten unter dem Median|Más por debajo de la mediana
 Lowest price|Niedrigster Preis|Precio más bajo
 Lowest price per m²|Niedrigster Preis pro m²|Precio por m² más bajo
+Highest estimated rental yield|Höchste geschätzte Mietrendite|Mayor rentabilidad de alquiler estimada
+Estimated rent: about {r} a month · {y}% a year before costs|Geschätzte Miete: etwa {r} im Monat · {y} % im Jahr vor Kosten|Alquiler estimado: unos {r} al mes · {y} % al año antes de gastos
+Estimated rent once renovated: about {r} a month|Geschätzte Miete nach Sanierung: etwa {r} im Monat|Alquiler estimado una vez reformada: unos {r} al mes
+average rent: {p}|Durchschnittsmiete: {p}|alquiler medio: {p}
+Unusually high: the home or its area probably rents below average.|Ungewöhnlich hoch: Die Immobilie oder ihre Lage bringt vermutlich weniger Miete als der Durchschnitt.|Inusualmente alta: es probable que la vivienda o su zona se alquile por menos de la media.
+Estimated rent|Geschätzte Miete|Alquiler estimado
+is the average asking rent per m² of the city or area named on the card, times the size; anything above 100 m² counts half. It is for letting by the month, unfurnished and without bills, not by the day. The yearly yield is that rent divided by the asking price, before purchase costs, service charges, empty months, repairs and taxes, so the real return is clearly lower. Cheap homes often rent below average. Places without a usable source show no estimate.|ist die durchschnittliche Angebotsmiete pro m² der auf der Karte genannten Stadt oder Gegend mal Fläche; was über 100 m² liegt, zählt halb. Sie gilt für monatliche Vermietung, unmöbliert und ohne Nebenkosten, nicht für tageweise. Die Jahresrendite ist diese Miete geteilt durch den Angebotspreis, vor Kaufnebenkosten, Hausgeld, Leerstand, Reparaturen und Steuern; der echte Ertrag ist also deutlich niedriger. Günstige Immobilien bringen oft weniger Miete als der Durchschnitt. Orte ohne brauchbare Quelle haben keine Schätzung.|es el alquiler medio anunciado por m² de la ciudad o zona que indica la tarjeta, multiplicado por la superficie; lo que pasa de 100 m² cuenta la mitad. Vale para alquilar por meses, sin muebles ni suministros, no por días. La rentabilidad anual es ese alquiler dividido por el precio anunciado, antes de gastos de compra, comunidad o administración, meses vacíos, reparaciones e impuestos, así que la real es claramente menor. Las viviendas baratas suelen alquilarse por menos de la media. Los lugares sin una fuente útil no llevan estimación.
 Newest first|Neueste zuerst|Más recientes primero
 first seen {date}|zuerst gesehen am {date}|visto por primera vez el {date}
 Show|Anzeigen|Mostrar

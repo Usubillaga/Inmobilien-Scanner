@@ -7,6 +7,7 @@ from inmoscan import colombian, german, parse, publish, scan, sources, spanish
 from inmoscan.app import create_app
 from inmoscan.data import CITIES, GUIDES, weeks
 from inmoscan.db import DB
+from inmoscan.rents import RENTS
 from inmoscan.score import rate
 
 FX = {"EUR": 1.0, "USD": 1.1, "COP": 4500.0, "ARS": 1500.0, "PYG": 8000.0, "UYU": 45.0}
@@ -725,3 +726,11 @@ def test_kleinanzeigen_card_whose_link_has_no_text():
     raw = "[](/s-anzeige/wohnung/3527840059-196-26492)\n\n30449 Hannover\n\nHelle Wohnung\n\n58 m² · 2 Zi.\n\n99.000 € VB\n"
     x, = german.offers(markdown("https://www.kleinanzeigen.de/s-wohnung-kaufen/hannover/c196l3155", raw), "Hannover")
     assert (x["price"], x["area"], x["in_city"]) == (99000, 58, True)
+
+
+def test_rents_belong_to_known_places_and_are_plausible(tmp_path):
+    for key, r in RENTS.items():
+        country, city = key.split("/")[:2]
+        assert city in CITIES[country], key
+        assert 3 < r["m2"] < 30 and r["of"] and r["url"].startswith("https://"), key
+    assert '"CO/Medellín/el poblado"' in create_app(tmp_path / "a.db").export(for_public=True)

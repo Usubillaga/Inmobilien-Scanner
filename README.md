@@ -84,6 +84,8 @@ The index can be days or weeks old.
   yaencontre and Zonaprop, as far as
   the index kept the link. Immowelt lists carry none: those offers link to the list, and the page says so.
 - "Newest first" uses the day a scan first saw the offer, then the ad number within its portal. Portals rarely give a date.
+- The estimated rent is the average in `inmoscan/rents.py` (hand-kept, with sources) times the size, for letting by the month.
+  It knows neither condition nor exact location, so yields of cheap homes come out too high. Renew the figures about once a year.
 - Links are not checked: portals refuse automated visits. Each offer also links to a web search for it.
 - Homes that may lie outside the city are shown but not rated: a village near Madrid is not a cheap Madrid flat.
 - "Good price" compares asking prices of at least five listings found for the same city and type,
