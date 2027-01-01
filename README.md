@@ -38,6 +38,8 @@ caps searches per scan. Cities are in `inmoscan/data.py`.
 - No bot can search the entire internet. Results are what the search index and APIs return.
 - Portals such as ImmoScout24 and Idealista restrict scraping. The bot does not bypass logins,
   captchas or blocks. Watched pages are read only where robots.txt allows; check each site's terms too.
+  Example: infocasas.com.uy allows its result pages in robots.txt, but its terms (16.2) forbid automated
+  extraction without written permission, so it is not a built-in source.
 - Prices and sizes from web search are read from text and can be wrong or out of date. Open the listing.
 - "Good price" compares asking prices of at least five listings found for the same city and type.
   It ignores district and condition, and it is not a valuation.

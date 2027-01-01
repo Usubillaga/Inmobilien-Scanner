@@ -45,7 +45,7 @@ def normalise(raw, country, city, kind, source, fx):
     return {"url": url, "title": title, "snippet": snippet[:500], "country": country, "city": city,
             "type": kind, "price": amount, "currency": currency, "price_eur": eur,
             "area": raw.get("area") or (None if overview else parse.area(text)),
-            "rooms": raw.get("rooms") or parse.rooms(text), "risks": parse.risks(text),
+            "rooms": int(raw.get("rooms") or 0) or parse.rooms(text), "risks": parse.risks(text),
             "overview": int(overview), "source": source}
 
 

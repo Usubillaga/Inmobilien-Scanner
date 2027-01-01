@@ -5,10 +5,10 @@ import os
 import time
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
-from urllib.robotparser import RobotFileParser
 
 import requests
 from bs4 import BeautifulSoup
+from protego import Protego
 
 UA = "InmobilienScanner/1.0 (personal property search bot)"
 MAX_BYTES = 3_000_000
@@ -139,21 +139,20 @@ class Watch:
         p = urlsplit(url)
         root = f"{p.scheme}://{p.netloc}"
         if root not in self._robots:
-            rp = RobotFileParser()
             try:
                 r = requests.get(root + "/robots.txt", headers={"User-Agent": UA}, timeout=15)
             except requests.RequestException as e:
                 raise SourceError(f"{p.hostname}: robots.txt unreachable, page skipped") from e
             if r.status_code == 200:
-                rp.parse(r.text.splitlines())
+                rules = r.text
             elif 400 <= r.status_code < 500 and r.status_code not in (401, 403, 429):
-                rp.allow_all = True
+                rules = ""
             else:
-                rp.disallow_all = True
-            self._robots[root] = rp
+                rules = "User-agent: *\nDisallow: /"
+            self._robots[root] = Protego.parse(rules)
         rp = self._robots[root]
         time.sleep(min(float(rp.crawl_delay(UA) or 2), 30))
-        return rp.can_fetch(UA, url)
+        return rp.can_fetch(url, UA)
 
     def fetch(self, url):
         for _ in range(4):
@@ -185,6 +184,13 @@ def _is_ip(host):
         return False
 
 
+def _positive(value):
+    try:
+        return float(value) if float(value) > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
 def strip(html):
     return BeautifulSoup(html or "", "html.parser").get_text(" ", strip=True)
 
@@ -206,16 +212,20 @@ def from_jsonld(html, base):
             offer = offer[0] if isinstance(offer, list) and offer else offer
             if isinstance(offer, dict) and offer.get("price") and x.get("name"):
                 url = x.get("url") or offer.get("url")
-                size = x.get("floorSize")
+                # Size and rooms sit on the listing or on the home it describes.
+                home = x.get("mainEntity") if isinstance(x.get("mainEntity"), dict) else {}
+                size = x.get("floorSize") or home.get("floorSize")
+                place = home.get("address") if isinstance(home.get("address"), dict) else {}
                 try:
                     amount = float(offer["price"])
                 except (TypeError, ValueError):
                     amount = None
                 if isinstance(url, str):
                     yield {"url": urljoin(base, url), "title": strip(str(x["name"])),
-                           "snippet": strip(str(x.get("description") or "")), "price": amount,
+                           "snippet": strip(str(x.get("description") or place.get("addressLocality") or "")), "price": amount,
                            "currency": offer.get("priceCurrency"),
-                           "area": size.get("value") if isinstance(size, dict) else None}
+                           "area": _positive(size.get("value")) if isinstance(size, dict) else None,
+                           "rooms": _positive(x.get("numberOfBedrooms") or home.get("numberOfBedrooms"))}
             else:
                 stack.extend(v for v in x.values() if isinstance(v, (dict, list)))
 

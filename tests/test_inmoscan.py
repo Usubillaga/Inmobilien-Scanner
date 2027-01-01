@@ -74,10 +74,11 @@ def test_normalise():
 
 def test_jsonld():
     ld = {"@graph": [{"@type": "Product", "name": "Casa", "url": "/a", "offers": {"price": "90000", "priceCurrency": "USD"},
-                      "floorSize": {"value": 80}}]}
+                      "mainEntity": {"numberOfBedrooms": 3, "floorSize": {"value": 80},
+                                     "address": {"addressLocality": "Unión"}}}]}
     html = f'<script type="application/ld+json">{json.dumps(ld)}</script><script type="application/ld+json">{{bad</script>'
     assert list(sources.from_jsonld(html, "https://x.test/l"))[0] | {} == {
-        "url": "https://x.test/a", "title": "Casa", "snippet": "", "price": 90000.0, "currency": "USD", "area": 80}
+        "url": "https://x.test/a", "title": "Casa", "snippet": "Unión", "price": 90000.0, "currency": "USD", "area": 80, "rooms": 3}
 
 
 class Resp:
@@ -89,9 +90,9 @@ class Resp:
 
 def test_robots_is_respected(monkeypatch):
     monkeypatch.setattr(sources.time, "sleep", lambda s: None)
-    monkeypatch.setattr(sources.requests, "get", lambda *a, **k: Resp("User-agent: *\nDisallow: /venta"))
+    monkeypatch.setattr(sources.requests, "get", lambda *a, **k: Resp("User-agent: *\nDisallow: /*venta"))
     with pytest.raises(sources.SourceError, match="robots"):
-        sources.Watch("none.json").fetch("https://x.test/venta")
+        sources.Watch("none.json").fetch("https://x.test/en/venta")
     with pytest.raises(sources.SourceError, match="public"):
         sources.Watch("none.json").fetch("http://127.0.0.1/")
 
