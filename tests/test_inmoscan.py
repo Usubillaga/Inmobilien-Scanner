@@ -447,3 +447,20 @@ def test_places_not_scanned_keep_their_offers():
     got = publish.merge(new, old, CITIES, 300)
     assert [x["price"] for x in got["listings"]] == [5, 1] and "year" not in got["listings"][1]
     assert got["scanned"] == {"ES/Madrid": 100, "ES/Murcia": 200} and got["updated"] == 200
+
+
+def test_island_search_drops_the_mainland_and_rentals(monkeypatch):
+    raw = "Piso en {} 374.900 €\n374.900 €\n3 habs.\n2 baños\n{} m²\nX.\n"
+    pages = [{"url": "https://www.yaencontre.com/inmobiliarias/x", "raw_content": raw.format("Arrecife", 90) + raw.format("Chiva", 80)},
+             {"url": "https://www.yaencontre.com/alquiler/pisos/arrecife", "raw_content": raw.format("Arrecife", 70)}]
+
+    class Reply:
+        status_code = 200
+
+        def json(self):
+            return {"results": pages}
+
+    monkeypatch.setenv("TAVILY_API_KEY", "x")
+    monkeypatch.setattr(sources.requests, "post", lambda *a, **k: Reply())
+    monkeypatch.setattr(sources.time, "sleep", lambda s: None)
+    assert [x["title"] for x in sources.SPANISH.search("ES", "Lanzarote", "apartment", 1)] == ["Piso en Arrecife"]

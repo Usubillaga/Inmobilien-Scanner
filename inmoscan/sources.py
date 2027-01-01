@@ -2,6 +2,7 @@
 import ipaddress
 import json
 import os
+import re
 import time
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
@@ -85,6 +86,10 @@ class Tavily:
             yield {"url": x.get("url"), "title": strip(x.get("title")), "snippet": strip(x.get("content"))}
 
 
+# Rentals and garden plots turn up among the homes.
+_NOT_FOR_SALE = re.compile(r"/alquiler/|/s-grundstuecke-garten/")
+
+
 class Portals:
     """Single portals through Tavily's index, not by reading the portals."""
     env = ("TAVILY_API_KEY",)
@@ -102,8 +107,11 @@ class Portals:
                               json={"query": self.query[kind].format(city if city in islands.ALL else f"{city}{self.suffix}"), "search_depth": "basic", "max_results": 20,
                                     "country": self.index, "include_domains": [portal], "include_raw_content": "text"})
             time.sleep(0.7)
-            found = [x for page in _json(r, self.name).get("results", []) for x in self.offers(page, city, kind)]
+            found = [x for page in _json(r, self.name).get("results", []) if not _NOT_FOR_SALE.search(page.get("url") or "")
+                     for x in self.offers(page, city, kind)]
             for x in sorted(found, key=lambda x: bool(x["entry"])):  # pages of their own first
+                if city in islands.ALL and not x["in_city"]:
+                    continue  # small islands fill up with offers from the mainland
                 if (x["price"], x["area"]) not in seen:
                     seen.add((x["price"], x["area"]))
                     yield x

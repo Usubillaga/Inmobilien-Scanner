@@ -45,7 +45,7 @@ _COUNT = re.compile(
 _GERMAN_LIST = re.compile(
     r"\b(?:\w*wohnung|\w*haus|immobilie)(?:en)?\s+(?:zu\s+)?kaufen\b|\bzu kaufen in\b|, \w*wohnung kaufen\b", re.I)
 _LIST_URL = re.compile(
-    r"/suchen?[/?]|/searches/|/s-(?:wohnung|haus|immobilien)|/groups/|[?&]q=|/pag-\d|instagram\.com|facebook\.com"
+    r"/suchen?[/?]|/searches/|/s-(?:wohnung|haus|immobilien)|/groups/|[?&]q=|/pag-\d|instagram\.com|facebook\.com|youtube\.com|listado\.mercadolibre\."
     r"|/kaufen/(?:wohnung|haus)/[^/]*$|immosuchmaschine\.de/[gk]/", re.I)
 _GONE = re.compile(
     r"propiedad que estabas buscando no est|(?:aviso|anuncio|publicaci[oó]n|inmueble) (?:ya )?no est[aá] disponible|anuncio finalizado"
