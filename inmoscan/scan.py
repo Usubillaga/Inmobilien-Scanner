@@ -172,6 +172,11 @@ def main():
         rows = [x for x in s.db.listings() if (x["country"], x["city"]) == (c, city)]
         print(f"{c} {city}: {len(rows)} results, {sum(x['in_city'] for x in rows)} in place")
     print(f"{s.status['found']} results from {s.status['total']} searches")
+    for source in active()[0]:  # shows when a portal changes its layout
+        for (site, what), n in sorted(getattr(source, "pages", {}).items()):
+            print(f"{site}: {n} pages {what}")
+        if countries == ["CO"]:
+            print("\n".join(getattr(source, "empty", [])[:40]))
     for e in s.status["errors"]:
         print("!", e)
     if not s.status["complete"]:

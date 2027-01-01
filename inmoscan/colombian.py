@@ -13,10 +13,11 @@ from .parse import plain
 PORTALS = ("fincaraiz.com.co", "ciencuadras.com", "properati.com.co")
 _KIND = r"(?:Apartamento|Apartaestudio|Casa(?:[ -]?(?:campestre|lote))?)"
 _COP = r"\$ ?(?P<price>\d{1,3}(?:[.,]\d{3}){2,}|\d{8,12})\b"
+_GAP = r"[\s\\·•|,*]*"
 _NAME = rf"(?P<name>{_KIND}) en venta en (?P<place>[^\n$]{{2,90}})"
 # "$ 160.000.000" / "+ $ 300.000 admin" / "2 Habs. 1 Baño50 m²"
 _FINCA = re.compile(
-    rf"{_COP}\s*(?:Precio de ?Venta\s*)?(?:\\?\+ ?\$ ?[\d.,]+ *admin\w*\.?\s*)?(?:(?P<rooms>\d+) Habs?\.\s*)?(?:\d+ Baños?\s*)?(?P<area>\d[\d.,]*) m[²2]", re.I)
+    rf"{_COP}{_GAP}(?:Precio de ?Venta{_GAP})?(?:\+ ?\$ ?[\d.,]+ *(?:de )?admin\w*\.?{_GAP})?(?:(?P<rooms>\d+) Hab\w*\.?{_GAP})?(?:\d+ Baños?\.?{_GAP})?(?P<area>\d[\d.,]*) ?m[²2]", re.I)
 _FINCA_NAME = re.compile(rf"^[#\s]*{_NAME}$", re.M | re.I)
 # An offer's own page gives the size first.
 _FINCA_OWN = re.compile(rf"{_NAME}\s*\n\s*(?:(?P<rooms>\d+) Habs?\.\s*)?(?:\d+ Baños?\s*)?(?P<area>\d[\d.,]*) m[²2]\s*{_COP}\s*Precio de ?Venta", re.I)
@@ -87,14 +88,20 @@ def _finca_list(url, raw, city):
     found, names = list(_FINCA.finditer(raw)), list(_FINCA_NAME.finditer(raw))
     if not found:
         return
+    # ".../venta/casas/laureles/occidente/medellin" or ".../venta/casas/medellin/antioquia/2-habitaciones"
+    path = re.search(r"/venta/(apartamento|casa)s/([^?#]+)", url)
+    places = [_words(p) for p in path[2].split("/")] if path else []
+    at = next((i for i, p in enumerate(places) if is_city(p, city)), None)
+    listed = at is not None and (path[0], path[1], f"{places[0].capitalize()}, {city}" if at >= 1 else None)
     # Some lists name an offer before its price, others after it; the first offer shows which.
     first = bool(names) and names[0].start() < found[0].start()
     for m, before, after in zip(found, [None] + found, found[1:] + [None]):
         start, end = (before.end() if before else 0, m.start()) if first else (m.end(), after.start() if after else m.end() + 1500)
         own = [n for n in names if start <= n.start() < end]
-        # Without exactly one name the offer's place would be a guess.
-        if len(own) == 1:
-            yield _offer(url, m, own[0]["name"], own[0]["place"], raw[own[0].end():end][:600], city)
+        if len({plain(n["place"]) for n in own}) == 1:
+            yield _offer(url, m, own[0]["name"], own[0]["place"], raw[own[-1].end():end][:600], city)
+        elif listed:  # the name would be a guess, but every offer of this page is in the city
+            yield _offer(url, m, listed[1], listed[2] or city, "", city)
 
 
 def _old(text):

@@ -4,6 +4,7 @@ import json
 import os
 import re
 import time
+from collections import Counter
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
@@ -95,6 +96,7 @@ class Portals:
     env = ("TAVILY_API_KEY",)
 
     def __init__(self, name, country, index, portals, query, offers, suffix=""):
+        self.pages, self.empty = Counter(), []
         self.name, self.countries = f"{name} via Tavily", {country}
         self.index, self.portals, self.query, self.offers, self.suffix = index, portals, query, offers, suffix
         self.credits = len(portals)
@@ -107,8 +109,15 @@ class Portals:
                               json={"query": self.query[kind].format(city if city in islands.ALL else f"{city}{self.suffix}"), "search_depth": "basic", "max_results": 20,
                                     "country": self.index, "include_domains": portal.split(), "include_raw_content": "text"})
             time.sleep(0.7)
-            found = [x for page in _json(r, self.name).get("results", []) if not _NOT_FOR_SALE.search(page.get("url") or "")
-                     for x in self.offers(page, city, kind)]
+            found = []
+            for page in _json(r, self.name).get("results", []):
+                if not _NOT_FOR_SALE.search(page.get("url") or ""):
+                    read = list(self.offers(page, city, kind))
+                    found += read
+                    site = (urlsplit(page.get("url") or "").hostname or "").removeprefix("www.")
+                    self.pages[site, "with offers" if read else "without offers" if page.get("raw_content") else "without text"] += 1
+                    if not read:
+                        self.empty.append(page.get("url"))
             for x in sorted(found, key=lambda x: bool(x["entry"])):  # pages of their own first
                 if city in islands.ALL and not x["in_city"]:
                     continue  # small islands fill up with offers from the mainland

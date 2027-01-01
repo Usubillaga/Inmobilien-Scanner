@@ -479,9 +479,13 @@ def test_fincaraiz_lists_name_offers_before_or_after_the_price():
     want = [(160000000, 50, 2, True, "Apartamento en Robledo, Medellín"), (735000000, 100, 2, True, "Apartamento en Laureles, Medellín")]
     assert colombia(url, "Apartamentos en Venta en Medellín\n" + a + na + "Lindo.\n" + b + nb, "Medellín") == want
     assert colombia(url, "Apartamentos en Venta en Medellín\n" + na + "Lindo.\n" + a + nb + b, "Medellín") == want
-    assert colombia(url, a + b + na, "Medellín") == [want[1][:4] + ("Apartamento en Robledo, Medellín",)]  # the unnamed one is left out
+    assert colombia(url, a + b + na, "Medellín") == [want[0][:4] + ("Apartamento en Medellín",), want[1][:4] + ("Apartamento en Robledo, Medellín",)]
+    quarter = "https://www.fincaraiz.com.co/venta/apartamentos/laureles/occidente/medellin"
+    assert colombia(quarter, b, "Medellín") == [want[1]]  # unnamed: the address tells the district
+    assert colombia("https://www.fincaraiz.com.co/venta/apartamentos/baratos", a + b, "Medellín") == []
+    assert colombia(url, na + na + a + nb + nb + b, "Medellín") == want  # names shown twice
     assert colombia(url, a + "Apartamento en venta en niquía, bello\n", "Medellín")[0][3] is False
-    assert colombia(url, a + "Apartamento en arriendo en robledo, medellín\n", "Medellín") == []
+    assert colombia(url.replace("venta", "arriendo"), a + "Apartamento en arriendo en robledo, medellín\n", "Medellín") == []
 
 
 def test_fincaraiz_ads():
