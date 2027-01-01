@@ -14,7 +14,7 @@ for s, portal, city, mod, form in sorted(JOBS, key=lambda j: j[4] != "text"):
         for x in mod.offers(p, city, "apartment"):
             direct = bool(links.AD.search(x["url"]))
             c["offers"] += 1; c["direct"] += direct; c["in city"] += x["in_city"]; c["direct in city"] += direct and x["in_city"]; c["rooms"] += bool(x["rooms"])
-            c["only city"] += x["title"].endswith(f" en {city}"); c["estrato"] += x["snippet"].startswith("Estrato")
+            c["only city"] += x["title"].endswith(f" en {city}"); c["long text"] += len(x["snippet"]) > 60; c["estrato"] += x["snippet"].startswith("Estrato")
             words = set(re.findall(r"[a-z]{4,}", plain(x["title"]))) - {"venta", plain(city), "apartamento", "piso"}
             if direct and words: c["has words"] += 1; c["address fits"] += bool(words & set(re.findall(r"[a-z]{4,}", plain(x["url"]))))
             code = re.search(r"\((\d{5})\)", x["title"]); k = x["price"], round(x["area"])
@@ -32,6 +32,7 @@ for s, portal, city, mod, form in sorted(JOBS, key=lambda j: j[4] != "text"):
                 pre = t[max(0, m.start() - 90):m.start()]; e = pre.rfind("€")
                 gaps["eur near" if e >= 0 else "eur far", bool(p.get("ads")), re.sub(r"[^\W_]+", "w", pre[e + 1:])[:24] if e >= 0 else ""] += 1
                 post = t[m.end():m.end() + 60]; a = re.search("m²", post); gaps["to m2", re.sub(r"[^\W_]+", "w", post[:a.start()])[:24] if a else None] += 1
+    if "fincaraiz" in portal: c["with features"] = sum(len(x["snippet"]) > 60 for p in [] for x in [])
     if form == "text": truth[portal] = rows
     elif portal in truth:
         both = rows.keys() & truth[portal].keys(); c["also in text"] = len(both); c["distinct"] = len(rows); c["text distinct"] = len(truth[portal])

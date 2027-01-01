@@ -12,6 +12,7 @@ _TOKEN = re.compile(r"!\[[^\]]*\]\([^)]*\)|(\[)|\]\(<?([^)\s>]*)>?(?:\s+\"[^\"]*
 
 def split(markdown, base):
     """The text without link targets, and (start, end, address) of every link to a single offer."""
+    markdown = markdown.replace("\xa0", " ").replace("\u202f", " ")
     out, size, last, opened, links = [], 0, 0, [], []
     for m in _TOKEN.finditer(markdown):
         part = markdown[last:m.start()]
@@ -32,9 +33,10 @@ def split(markdown, base):
     return "".join(out), links
 
 
-def of(page, start, end):
-    """The address of the one offer that is linked within this part of the text, or None."""
+def of(page, start, end, before=0):
+    """The address of the one offer that is linked within this part of the text, or up to `before` characters ahead of it."""
     found = {u for a, b, u in page.get("ads", []) if a < end and b > start}
+    found = found or {u for a, b, u in page.get("ads", []) if start - before <= b <= start}
     return found.pop() if len(found) == 1 else None
 
 

@@ -96,7 +96,7 @@ def _offers(page, city):
                 name, inside = f"{'Piso' if here[1] == 'pisos' else 'Casa'} en {f'{quarter}, ' if quarter else ''}{place}", True
             else:
                 continue
-            yield _offer(url, m, name, text, inside, city, own, links.of(page, *m.span()))
+            yield _offer(url, m, name, text, inside, city, own, links.of(page, *m.span(), before=6))
             if own:  # what follows on the page are other offers
                 break
     elif "pisos.com/" in url:

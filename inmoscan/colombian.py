@@ -113,6 +113,7 @@ def _offers(page, city):
                 yield _offer(url, m, name[0], m["place"].rsplit(",", 1)[0], f"{m['title'] or ''} {text[:300]}", city, address=links.of(page, *m.span()))
 
 
+_HEAD = re.compile(rf"\A[#*\s]*{_KIND} en venta en [^\n]*\n", re.I)
 _FINCA_AD = re.compile(r"/([\w-]+?)-en-venta(?:-en-([\w-]+))?/\d+$")
 
 
@@ -153,6 +154,7 @@ def _finca_list(page, url, raw, city):
         if at and is_city(place, city):
             place = f"{where[0]}, {city}"
         text = raw[m.end():after.start() if after else m.end() + 600]
+        text = _HEAD.sub("", text, count=1)  # the offer's own name, before the description
         yield _offer(url, m, name, place, _NEXT.split(text, maxsplit=1)[0][:600], city, address=address)
 
 

@@ -37,7 +37,7 @@ _KLEIN = re.compile(
 _KLEIN_LINES = re.compile(
     rf"^(?P<text>[^\n]{{10,}})\n(?P<area>{_NUM}) m²(?: · (?P<rooms>{_NUM}) Zi\.)?[^\n]*\n(?P<price>{_NUM}) €[^\n]{{0,4}}$", re.M)
 # An offer in the Markdown of a list, after its title: "58 m² · 2 Zi." "99.000 € VB".
-_KLEIN_CARD = re.compile(rf"(?P<area>{_NUM}) m²(?: · {_NUM} m²)?(?: · (?P<rooms>{_NUM}) Zi\.?)?[^€\d]{{0,60}}(?P<price>{_NUM}) €(?!/)")
+_KLEIN_CARD = re.compile(rf"(?P<area>{_NUM}) m²(?:\s*·\s*{_NUM} m²)?(?:\s*·\s*(?P<rooms>{_NUM}) Zi\.?)?[^€\d]{{0,60}}(?P<price>{_NUM}) €(?!/)")
 # Blocks of flats and shops appear in the same lists but are not a home.
 _NOT_A_HOME = re.compile(
     r"mehrfamilienh|mfh\b|wohn- und gesch[äa]ft|gewerbe(?:einheit|objekt|immobilie)|salon|wohneinheiten\b|stellplatz zum kauf|mehrparteien|mobil(?:heim|home)|wohnwagen|wohnmobil|campingplatz|hausboot", re.I)
