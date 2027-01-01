@@ -38,7 +38,7 @@
       <label><span data-t>Maximum price (€)</span><input name="max" type="number" min="2000" step="1000" value="150000" inputmode="numeric"></label>
       <label><span data-t>Arrange</span><select name="arrange"><option value="" data-t>By state and city</option><option value="list" data-t>All in one list</option></select></label>
       <label><span data-t>Sort by</span><select name="sort"><option value="discount" data-t>Furthest below median</option><option value="price" data-t>Lowest price</option><option value="m2" data-t>Lowest price per m²</option>{% if not public %}<option value="new" data-t>Newest found</option>{% endif %}</select></label>
-      <label><span data-t>Show</span><select name="show"><option value="all" data-t>All with a price</option><option value="good" data-t>Good prices only</option><option value="leads" data-t>Results without a price</option></select></label>
+      <label><span data-t>Show</span><select name="show"><option value="all" data-t>All with a price</option><option value="good" data-t>Good prices only</option><option value="leads" data-t>Results without a price</option><option value="hidden" data-t>Hidden by me</option></select></label>
       <button type="submit" id="scan" data-t>Scan now</button>
     </div>
   </form>

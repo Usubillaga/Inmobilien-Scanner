@@ -48,3 +48,4 @@ footer{color:var(--soft);font-size:.85rem;padding-top:24px;padding-bottom:32px}
 #results>.state,#results>.city{border-radius:0}#results>.state{border-bottom:2px solid var(--accent);margin-top:18px}#results .state h2{font-size:1.3rem;margin:0}#results .city h3{font-size:1.1rem}
 #results .city button{width:auto;min-height:36px;font-size:.875rem;background:var(--card);color:var(--accent);border-color:var(--line)}
 #status{scroll-margin-top:12px}
+#results .hide{align-self:end;width:auto;min-height:36px;font-size:.875rem;background:var(--card);color:var(--accent);border-color:var(--line)}

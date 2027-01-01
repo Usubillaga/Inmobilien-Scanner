@@ -55,6 +55,20 @@ function about(x) {
     x.year && t("Built around {y}.", {y: x.year})].filter(Boolean).join(" ");
 }
 
+// Offers the visitor has hidden, kept in this browser. The key has no address, as the
+// same offer turns up under another one after the next scan.
+const idOf = x => x.price ? [x.country, x.city, x.type, Math.round(x.price), Math.round(x.area || 0)].join("|") : x.url;
+let hidden = new Set();
+function loadHidden() {
+  try { hidden = new Set(JSON.parse(localStorage.getItem("hidden") || "[]")); } catch { /* storage blocked or unreadable: start empty */ }
+}
+loadHidden();
+function toggleHidden(id) {
+  loadHidden();  // another tab may have changed it
+  if (!hidden.delete(id)) hidden.add(id);
+  try { localStorage.setItem("hidden", JSON.stringify([...hidden])); } catch { /* storage blocked: lasts for this visit */ }
+}
+
 // A web search for the same offer, for links that no longer work.
 function searchLink(x) {
   const house = x.type === "house";
@@ -97,6 +111,10 @@ function card(x) {
   const at = data.scanned?.[`${x.country}/${x.city}`];
   foot.append(el("span", [new URL(x.url).hostname.replace(/^www\./, ""), at && t("Checked {date}", {date: day(at * 1000)})].filter(Boolean).join(" · "), "meta"), g);
   li.append(foot);
+  const gone = hidden.has(idOf(x)), b = el("button", t(gone ? "Show again" : "Hide"), "hide");
+  b.type = "button"; b.dataset.id = idOf(x);
+  b.setAttribute("aria-label", `${b.textContent}: ${a.textContent}`);
+  li.append(b);
   return li;
 }
 
@@ -171,25 +189,34 @@ function heading(tag, text, cls) {
 
 function render() {
   const f = form.elements, on = chosen(), min = Number(f.min.value) || 0, max = Number(f.max.value) || Infinity, show = f.show.value;
-  const found = data.listings.filter(x => on.includes(x.country) && (!f.type.value || x.type === f.type.value) &&
+  const mine = show === "hidden";
+  const found = data.listings.filter(x => on.includes(x.country) && mine === hidden.has(idOf(x)) && (!f.type.value || x.type === f.type.value) &&
     (!f.region.value || f.region.value === `${x.country}/${region(x)}`) &&
     (!f.place.value || f.place.value === `${x.country}/${x.city}`) &&
-    (show === "leads" ? !x.price : x.price && (x.price_eur == null || (x.price_eur >= min && x.price_eur <= max))) &&
+    (mine || (show === "leads" ? !x.price : x.price && (x.price_eur == null || (x.price_eur >= min && x.price_eur <= max)))) &&
     (show !== "good" || x.rating === "good"));
-  const list = found.filter(x => !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length))
+  const list = found.filter(x => mine || !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length))
     .sort(SORT[f.sort.value]);
-  if (f.arrange.value || f.place.value) {
+  if (f.arrange.value || f.place.value || mine) {
     $("results").replaceChildren(...list.slice(0, shown).map(card));
     $("more").hidden = list.length <= shown;
   } else $("results").replaceChildren(...grouped(list));
   if (!data.status?.running) {
     $("status").textContent = data.listings.length
-      ? t("{a} of {b} results match your filters.", {a: num(list.length), b: num(data.listings.length)}) + (found.length > list.length ? " " + t("Removed as suspicious or with a warning: {n}.", {n: num(found.length - list.length)}) : "")
+      ? t("{a} of {b} results match your filters.", {a: num(list.length), b: num(data.listings.length)}) + (found.length > list.length ? " " + t("Removed as suspicious or with a warning: {n}.", {n: num(found.length - list.length)}) : "") + (hidden.size && !mine ? " " + t("Hidden by you: {n}.", {n: num(data.listings.filter(x => hidden.has(idOf(x))).length)}) : "")
       : data.sources.length ? t("Nothing scanned yet. Press “Scan now”.")
       : t("No source is configured yet. Set TAVILY_API_KEY or BRAVE_API_KEY and restart; the README shows how. The buying guide below works without it.");
   }
 }
 $("results").addEventListener("click", e => {
+  if (e.target.matches("button.hide")) {
+    const at = [...document.querySelectorAll("button.hide")].indexOf(e.target);
+    toggleHidden(e.target.dataset.id);
+    render();
+    const left = document.querySelectorAll("button.hide");
+    (left[Math.min(at, left.length - 1)] || form.elements.show).focus({preventScroll: true});
+    return;
+  }
   if (!e.target.matches("button[value]")) return;
   form.elements.place.value = e.target.value;
   shown = PAGE;
