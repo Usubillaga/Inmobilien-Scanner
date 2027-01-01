@@ -508,3 +508,10 @@ def test_colombian_offers_compare_within_the_district():
     rows = rate([listing(f"a{i}", 100000 + i * 1000, title="Casa en Lili, Cali", country="CO", city="Cali") for i in range(8)])
     assert rows[0]["zone"] == "Lili"
     assert publish.place({"country": "CO", "title": "Casa en Calle 5, Cali", "url": "x"}) == ("Cali", None)
+
+
+def test_every_colombian_capital_has_its_department():
+    assert set(colombian.DEPARTMENT) == set(CITIES["CO"]) - {"Bogotá"}
+    assert sources.COLOMBIAN.full("San Andrés").startswith("San Andrés, Archipiélago") and sources.COLOMBIAN.full("Bogotá") == "Bogotá"
+    assert sources.SPANISH.full("Murcia") == "Murcia capital" and sources.SPANISH.full("Ibiza") == "Ibiza"
+    assert colombian.is_city("archipielago de san andres", "San Andrés") and not colombian.is_city("san andres et. ii", "San Andrés")

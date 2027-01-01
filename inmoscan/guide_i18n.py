@@ -214,6 +214,7 @@ GUIDE = {
     "Bar oder über informelle Wege eingebrachtes Geld wird nicht als Investition registriert.",
     "„Falsa tradición“ im Zertifikat heißt, dass der Verkäufer kein volles Eigentum hat.",
     "Prüfen Sie in früheren Konfliktgebieten Rückgabeansprüche, bevor Sie ländliche Grundstücke kaufen.",
+    "Ein niedriger m²-Preis spiegelt oft nur den Estrato wider, die amtliche Einstufung der Gegend von 1 bis 6. Vergleichen Sie Wohnungen mit demselben Estrato; er bestimmt auch die Tarife für Strom und Wasser.",
     "Viele Gebäude verbieten Kurzzeitvermietung. Lesen Sie zuerst die Hausordnung.",
     "Zentralbank: Auslandsinvestitionen", "Leitfaden für ausländische Investoren, Juli 2026", "Urkunden- und Registerkosten, Bancolombia"],
   "es": [
@@ -231,6 +232,7 @@ GUIDE = {
     "El dinero traído en efectivo o por canales informales no queda registrado como inversión.",
     "«Falsa tradición» en el certificado significa que el vendedor no tiene la propiedad plena.",
     "En antiguas zonas de conflicto, revise si hay reclamos de restitución de tierras antes de comprar suelo rural.",
+    "Un precio bajo por m² a menudo solo refleja el estrato, la clasificación oficial de la zona del 1 al 6. Compare viviendas del mismo estrato; también fija las tarifas de servicios públicos.",
     "Muchos edificios prohíben el alquiler de corta estancia. Lea primero el reglamento.",
     "Banco de la República: inversión extranjera", "Guía para el inversionista extranjero, julio de 2026", "Gastos de escrituración y registro, Bancolombia"]},
 }

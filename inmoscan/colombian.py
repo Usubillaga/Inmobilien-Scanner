@@ -35,7 +35,16 @@ _MONTHS = "ene feb mar abr may jun jul ago sep oct nov dic".split()
 _BLOCK = re.compile(r"edificio (?:completo|entero|en venta)|(?:vendo|venta de|se vende) (?:edificio|lote|bodega|local|finca)", re.I)
 # Official or longer names of a city, after the name itself.
 _LONG = {"Bogotá": {"bogota dc", "bogota d c", "santafe de bogota"}, "Cartagena": {"cartagena de indias"}, "Cúcuta": {"san jose de cucuta"},
-         "Pasto": {"san juan de pasto"}, "San Andrés": {"san andres islas", "san andres isla"}}
+         "Pasto": {"san juan de pasto"}, "San Andrés": {"san andres islas", "san andres isla", "archipielago de san andres"}}
+# For the search: several capitals share their name with other towns or quarters.
+DEPARTMENT = {
+    "Medellín": "Antioquia", "Cali": "Valle del Cauca", "Barranquilla": "Atlántico", "Cartagena": "Bolívar", "Santa Marta": "Magdalena",
+    "San Andrés": "Archipiélago de San Andrés, Providencia y Santa Catalina", "Pereira": "Risaralda", "Bucaramanga": "Santander",
+    "Cúcuta": "Norte de Santander", "Ibagué": "Tolima", "Armenia": "Quindío", "Manizales": "Caldas", "Villavicencio": "Meta", "Pasto": "Nariño",
+    "Montería": "Córdoba", "Neiva": "Huila", "Popayán": "Cauca", "Valledupar": "Cesar", "Sincelejo": "Sucre", "Riohacha": "La Guajira",
+    "Tunja": "Boyacá", "Yopal": "Casanare", "Florencia": "Caquetá", "Quibdó": "Chocó", "Arauca": "Arauca", "Mocoa": "Putumayo",
+    "Leticia": "Amazonas", "San José del Guaviare": "Guaviare", "Inírida": "Guainía", "Mitú": "Vaupés", "Puerto Carreño": "Vichada",
+}
 
 
 def _words(name):

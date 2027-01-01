@@ -231,6 +231,7 @@ GUIDES = {
             ("Money brought in cash or through informal channels is not registered as investment.", False),
             ("“Falsa tradición” in the certificate means the seller does not have full ownership.", False),
             ("In former conflict areas, check land restitution claims before buying rural land.", False),
+            ("A low price per m² often only reflects the estrato, the official 1 to 6 rating of the area. Compare homes of the same estrato; it also sets the utility rates.", False),
             ("Many buildings forbid short-term rentals. Read the building rules first.", False),
         ],
         "sources": [

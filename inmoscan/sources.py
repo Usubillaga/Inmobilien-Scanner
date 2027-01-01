@@ -101,12 +101,18 @@ class Portals:
         self.index, self.portals, self.query, self.offers, self.suffix = index, portals, query, offers, suffix
         self.credits = len(portals)
 
+    def full(self, city):
+        """The place as it is searched for."""
+        if city in colombian.DEPARTMENT:
+            return f"{city}, {colombian.DEPARTMENT[city]}"
+        return city if city in islands.ALL else city + self.suffix
+
     def search(self, country, city, kind, max_eur):
         seen = set()
         for portal in self.portals:
             r = requests.post("https://api.tavily.com/search", timeout=60,
                               headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"},
-                              json={"query": self.query[kind].format(city if city in islands.ALL else f"{city}{self.suffix}"), "search_depth": "basic", "max_results": 20,
+                              json={"query": self.query[kind].format(self.full(city)), "search_depth": "basic", "max_results": 20,
                                     "country": self.index, "include_domains": portal.split(), "include_raw_content": "text"})
             time.sleep(0.7)
             found = []
@@ -119,8 +125,8 @@ class Portals:
                     if not read:
                         self.empty.append(page.get("url"))
             for x in sorted(found, key=lambda x: bool(x["entry"])):  # pages of their own first
-                if city in islands.ALL and not x["in_city"]:
-                    continue  # small islands fill up with offers from the mainland
+                if (city in islands.ALL or country == "CO") and not x["in_city"]:
+                    continue  # small places fill up with offers from elsewhere
                 if (x["price"], x["area"]) not in seen:
                     seen.add((x["price"], x["area"]))
                     yield x
