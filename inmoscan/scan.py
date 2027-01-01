@@ -33,9 +33,9 @@ def normalise(raw, country, city, kind, source, fx):
     title = (raw.get("title") or "").strip()[:300]
     snippet = (raw.get("snippet") or "")[:1500]
     text = f"{title}. {snippet}"
-    if not url or not title or parse.is_rental(text):
+    if not url or not title or parse.is_rental(text) or parse.is_gone(text):
         return None
-    overview = parse.is_overview(title)
+    overview = parse.is_overview(title, snippet, country, url)
     amount, currency = raw.get("price"), raw.get("currency")
     if not (amount and currency):
         amount, currency = (None if overview else parse.price(text, country)) or (None, None)
@@ -46,7 +46,7 @@ def normalise(raw, country, city, kind, source, fx):
             "type": kind, "price": amount, "currency": currency, "price_eur": eur,
             "area": raw.get("area") or (None if overview else parse.area(text)),
             "rooms": int(raw.get("rooms") or 0) or parse.rooms(text), "risks": parse.risks(text),
-            "overview": int(overview), "source": source}
+            "overview": int(overview), "in_city": int(parse.in_city(title, url, city)), "source": source}
 
 
 class Scanner:

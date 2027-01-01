@@ -1,5 +1,6 @@
 """Turn free text (titles, snippets) into price, area, rooms and risk flags."""
 import re
+import unicodedata
 
 SYMBOL = {"€": "EUR", "eur": "EUR", "euro": "EUR", "euros": "EUR",
           "us$": "USD", "u$s": "USD", "usd": "USD", "u$d": "USD", "b/.": "USD",
@@ -29,6 +30,28 @@ _OVERVIEW = re.compile(
     r"^\s*(?:los |las |die |the )?\d[\d.,]*\+?\s+(?:\w+\s+){0,2}?(?:pisos|casas|departamentos|apartamentos|apartments|houses|homes|viviendas|inmuebles|propiedades|immobilien|wohnungen|h[äa]user|properties|eigentumswohnungen|anuncios)\b"
     r"|^\s*(?:pisos|casas|departamentos|apartamentos|apartments|houses|homes|viviendas|inmuebles|propiedades|immobilien|wohnungen|h[äa]user|properties|eigentumswohnungen)\b"
     r"|\b(?:wohnungen|h[äa]user|immobilien) (?:kaufen|zum kauf)|\b(?:houses|homes|apartments|properties) for sale\b", re.I)
+
+_REPORT = re.compile(
+    r"precios? (?:de la |de |medio de la )?vivienda|evoluci[oó]n del precio|mietspiegel|immobilienpreise|quadratmeterpreis"
+    r"|\blistado de\b|^\s*(?:comprar|ver)\b.*\b(?:pisos|casas|apartamentos|departamentos|inmuebles|viviendas|propiedades)\b"
+    r"|\b(?:pisos|casas|apartamentos|departamentos|inmuebles|viviendas|propiedades|terrenos) (?:y \w+ )?(?:en venta|a la venta|en \w+ en venta)\b"
+    r"|\bventa de (?:pisos|casas|apartamentos|departamentos|inmuebles|viviendas|propiedades)\b"
+    r"|^\s*(?:inicio|home|startseite)\b|\binmobiliaria\b.*\binmuebles\b|precios desde", re.I)
+_COUNT = re.compile(
+    r"(?<![\d.,])\d+(?:[.,]\d{3})*\+?\s+(?:inmuebles|propiedades|viviendas|resultados|anuncios|avisos|pisos|casas|apartamentos|departamentos"
+    r"|immobilien|wohnungen|h[äa]user|angebote|treffer|objekte|ergebnisse|properties|results|listings)\b", re.I)
+
+# "Haus kaufen in Magdeburg" heads a result list; one home's title says more.
+_GERMAN_LIST = re.compile(
+    r"\b(?:\w*wohnung|\w*haus|immobilie)(?:en)?\s+(?:zu\s+)?kaufen\b|\bzu kaufen in\b|, \w*wohnung kaufen\b", re.I)
+_LIST_URL = re.compile(
+    r"/suchen?[/?]|/searches/|/s-(?:wohnung|haus|immobilien)|/groups/|[?&]q=|/pag-\d|instagram\.com|facebook\.com"
+    r"|/kaufen/(?:wohnung|haus)/[^/]*$|immosuchmaschine\.de/[gk]/", re.I)
+_GONE = re.compile(
+    r"propiedad que estabas buscando no est|(?:aviso|anuncio|publicaci[oó]n|inmueble) (?:ya )?no est[aá] disponible|anuncio finalizado"
+    r"|(?:anzeige|objekt|expos[eé]) (?:ist )?nicht mehr verf[üu]gbar", re.I)
+# Encuentra24 titles: "VENDO CASA | 2 recámaras por 25000.00 en La Chorrera"
+_TITLE_USD = re.compile(r"\bpor (\d{4,})\.00 en\b")
 
 RISKS = [
     ("bare_ownership", r"nuda propiedad|nie(?:ß|ss)brauch|usufructo|wohnrecht|leibrente|renta vitalicia",
@@ -73,6 +96,16 @@ def number(raw):
 
 def price(text, country):
     """First plausible total price as (amount, currency), or None."""
+    return next(_each_price(text, country), None)
+
+
+def _prices(text, country):
+    return set(_each_price(text, country))
+
+
+def _each_price(text, country):
+    if country == "PA" and (m := _TITLE_USD.search(text)):
+        yield float(m[1]), "USD"
     for m in _PRICE.finditer(text):
         if _NOT_TOTAL.match(text[m.end():]) or _BEFORE_BAD.search(text[:m.start()]):
             continue
@@ -85,8 +118,7 @@ def price(text, country):
         cur = (m["c3"] or m["c1"] or m["c2"]).lower()
         code = BARE_DOLLAR.get(country, "USD") if cur == "$" else SYMBOL.get(cur) or SYMBOL.get(cur.rstrip("."))
         if code and value >= 1000:
-            return value, code
-    return None
+            yield value, code
 
 
 def area(text):
@@ -113,6 +145,37 @@ def is_rental(text):
     return bool(_RENT.search(text)) and not _SALE.search(text)
 
 
-def is_overview(title):
-    """Category pages ('1,234 flats in Madrid'), which are not one property."""
-    return bool(_OVERVIEW.search(title))
+def is_gone(text):
+    """Portals answer a withdrawn listing with a substitute page."""
+    return bool(_GONE.search(text))
+
+
+def is_overview(title, text="", country="ES", url=""):
+    """Category pages, price reports and news, which are not one property."""
+    if _LIST_URL.search(url) or (_GERMAN_LIST.search(title) and not _AREA.search(title)):
+        return True
+    if _OVERVIEW.search(title) or _REPORT.search(title) or _COUNT.search(text[:300]):
+        return True
+    return len(_prices(text[:600], country)) >= 3
+
+
+# Cities that share their name with a province or department: "Chinchón, Madrid"
+# is a village, and comparing it with the capital would make it look like a bargain.
+PROVINCE = {"Valencia", "Alicante", "Murcia", "Almería", "Madrid", "Buenos Aires", "Córdoba",
+            "Mendoza", "Maldonado", "Salto", "Colonia del Sacramento"}
+ALIAS = {"Ciudad de Panamá": "panama", "Halle (Saale)": "halle", "Colonia del Sacramento": "colonia"}
+
+
+def plain(text):
+    return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if not unicodedata.combining(c))
+
+
+def in_city(title, url, city):
+    """Whether the listing clearly is in the city itself, so it can be compared."""
+    name = re.escape(ALIAS.get(city, plain(city)))
+    title = plain(title)
+    if city not in PROVINCE:
+        return bool(re.search(rf"\b{name}\b", title + " " + re.sub(r"[-_/]", " ", plain(url))))
+    if re.search(rf"\b{name}\W+(?:capital|ciudad|centro)\b", title):
+        return True
+    return bool(re.search(rf"\b(?:en|in)\s+{name}\b", title)) and not re.search(rf"[,(]\s*{name}\b", title)

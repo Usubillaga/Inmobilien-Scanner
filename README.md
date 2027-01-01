@@ -19,6 +19,8 @@ export TAVILY_API_KEY=...          # https://app.tavily.com, free monthly quota,
 python -m inmoscan
 ```
 
+To save the page and its results as one file: `python -m inmoscan --export results.html`
+
 To scan from cron, without the page: `python -m inmoscan.scan --countries ES,PY --max-eur 80000`
 
 ## Sources
@@ -45,6 +47,7 @@ that get throttled. Google's Custom Search API closed to new customers, and Bing
   Example: infocasas.com.uy allows its result pages in robots.txt, but its terms (16.2) forbid automated
   extraction without written permission, so it is not a built-in source.
 - Prices and sizes from web search are read from text and can be wrong or out of date. Open the listing.
+- Homes that may lie outside the city are shown but not rated: a village near Madrid is not a cheap Madrid flat.
 - "Good price" compares asking prices of at least five listings found for the same city and type.
   It ignores district and condition, and it is not a valuation.
 - The guide is orientation, not legal advice. Items marked *verify* were not confirmed with a source.

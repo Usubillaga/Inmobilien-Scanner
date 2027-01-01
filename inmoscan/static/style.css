@@ -31,7 +31,7 @@ button:disabled{opacity:.55;cursor:default}
 .tag.good{background:var(--goodbg);color:var(--good)}.tag.suspicious{background:var(--badbg);color:var(--bad)}
 .risks{margin:0;padding:8px 10px 8px 26px;background:var(--warnbg);color:var(--warn);border-radius:8px;font-size:.875rem}
 #results .foot{margin-top:auto;padding-top:6px;font-size:.875rem;display:flex;justify-content:space-between;gap:12px}
-#more{width:auto;display:block;margin:0 auto}#more[hidden]{display:none}
+#more{width:auto;display:block;margin:0 auto}[hidden]{display:none!important}
 .rules,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
 .rules ol{margin:0;padding-left:22px}
 summary{cursor:pointer;font-weight:700;font-size:1.1rem}summary span{font-weight:400;font-size:.9rem;color:var(--soft);margin-left:8px}

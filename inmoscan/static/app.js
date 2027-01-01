@@ -19,6 +19,7 @@ function tag(x) {
   if (x.rating === "good") return el("span", `Good price: ${pct}% below ${of}`, "tag good");
   if (x.rating === "suspicious") return el("span", `Suspiciously cheap: ${pct}% below ${of}`, "tag suspicious");
   if (x.rating === "normal") return el("span", `${pct}% ${x.discount >= 0 ? "below" : "above"} ${of}`, "tag");
+  if (x.rating === "elsewhere") return el("span", "Not rated: may be outside the city", "tag");
   return el("span", x.rating === "overview" ? "Portal results page" : "Not rated: too little data", "tag");
 }
 
@@ -74,7 +75,8 @@ function render() {
 function errors(list) { $("errors").replaceChildren(...(list || []).map(e => el("li", e))); }
 
 async function load() {
-  data = await (await fetch("/api/data")).json();
+  data = window.SNAPSHOT || await (await fetch("/api/data")).json();
+  if (window.SNAPSHOT) $("scan").hidden = true;
   errors(data.status.errors);
   render();
   if (data.status.running) poll();

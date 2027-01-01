@@ -7,11 +7,11 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS listings(
   url TEXT PRIMARY KEY, title TEXT, snippet TEXT, country TEXT, city TEXT, type TEXT,
   price REAL, currency TEXT, price_eur REAL, area REAL, rooms INTEGER,
-  risks TEXT, overview INTEGER, source TEXT, first_seen REAL, last_seen REAL);
+  risks TEXT, overview INTEGER, in_city INTEGER, source TEXT, first_seen REAL, last_seen REAL);
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT, at REAL);
 """
 COLS = ("url title snippet country city type price currency price_eur area rooms "
-        "risks overview source first_seen last_seen").split()
+        "risks overview in_city source first_seen last_seen").split()
 
 
 class DB:
@@ -19,6 +19,9 @@ class DB:
         self.path = str(path)
         with closing(self._open()) as c:
             c.executescript(SCHEMA)
+            if "in_city" not in [r["name"] for r in c.execute("PRAGMA table_info(listings)")]:
+                c.execute("ALTER TABLE listings ADD COLUMN in_city INTEGER DEFAULT 0")
+                c.commit()
 
     def _open(self):
         c = sqlite3.connect(self.path, timeout=15)

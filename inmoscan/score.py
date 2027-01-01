@@ -13,6 +13,7 @@ def rate(listings):
         x["eur_m2"] = None
         if x["price_eur"] and x["area"] and not x["overview"]:
             x["eur_m2"] = x["price_eur"] / x["area"]
+        if x["eur_m2"] and x["in_city"]:
             # The same flat on three portals must count once.
             groups[x["country"], x["city"], x["type"]][round(x["price_eur"], -2), round(x["area"])] = x["eur_m2"]
     for x in listings:
@@ -21,6 +22,8 @@ def rate(listings):
         x["discount"] = None
         if x["overview"]:
             x["rating"] = "overview"
+        elif not x["in_city"]:
+            x["rating"] = "elsewhere"
         elif x["eur_m2"] is None or len(comps) < MIN_COMPARABLES:
             x["rating"] = "unrated"
         else:

@@ -49,9 +49,57 @@ def test_flags():
     assert not parse.is_overview("3 Zimmer Wohnung in Leipzig")
 
 
+@pytest.mark.parametrize("title,text", [
+    ("Comprar piso en Valencia: Pisos en venta en Valencia, España - precios desde €105", ""),
+    ("Piso en venta en Valencia - Tecnocasa.es", "# Piso en venta en Valencia 102 inmuebles 142.500 €"),
+    ("Alicante: evolución del precio de la vivienda en venta y alquiler", ""),
+    ("Inicio | Tempohogar Valencia", ""),
+    ("El fondo quiere vender", "casa 90.000 €, otra 95.000 € y otra 99.000 €"),
+])
+def test_pages_that_are_not_one_property(title, text):
+    assert parse.is_overview(title, text)
+
+
+def test_german_result_lists_and_withdrawn_listings():
+    assert parse.is_overview("Haus kaufen in Magdeburg | RE/MAX")
+    assert parse.is_overview("Gelsenkirchen", url="https://www.immowelt.de/suche/kaufen/haus")
+    assert not parse.is_overview("Haus kaufen in Leipzig 04249 - 118 m²")
+    assert not parse.is_overview("Etagenwohnung in Chemnitz (Hilbersdorf)")
+    gone = {"url": "https://x.test/1", "title": "Casa en Cali", "snippet": "Estás viendo esta página porque la propiedad que estabas buscando no está disponible. $ 500.000.000"}
+    assert scan.normalise(gone, "CO", "Cali", "house", "t", FX) is None
+    assert parse.price("VENDO CASA | 2 recámaras por 25000.00 en La Chorrera. $ 69,000", "PA") == (25000, "USD")
+
+
+@pytest.mark.parametrize("title,city,want", [
+    ("Tuéjar, Valencia: Casa en venta de 5 habitaciones", "Valencia", False),
+    ("Casa de 3 habitaciones en venta en El Molar Madrid, Madrid", "Madrid", False),
+    ("Piso en venta calle Clavel 1, Vera", "Almería", False),
+    ("Venta casa en Murcia (30161): casa 4 habitaciones 377 m²", "Murcia", True),
+    ("Piso en Oliveros - Altamira, Almería Capital", "Almería", True),
+    ("Piso en El Mercat, València ciudad en venta", "Valencia", True),
+    ("Apartamento en Laureles, Medellín", "Medellín", True),
+    ("Apartamento en Envigado", "Medellín", False),
+])
+def test_in_city(title, city, want):
+    assert parse.in_city(title, "https://x.test/", city) is want
+
+
+def test_homes_outside_the_city_are_not_rated():
+    rows = rate([listing(i, 100000 + i * 1000) for i in range(6)] + [listing(9, 30000, in_city=0)])
+    assert rows[-1]["rating"] == "elsewhere"
+    assert {r["rating"] for r in rows[:-1]} == {"normal"}
+
+
+def test_export_is_self_contained(tmp_path):
+    db = DB(tmp_path / "a.db")
+    db.save([listing(1, 90000, title="</script><b>x")])
+    html = create_app(tmp_path / "a.db").export()
+    assert "/static/" not in html and "window.SNAPSHOT" in html and "</script><b>x" not in html
+
+
 def listing(i, price, area=50, **k):
     return {"url": f"https://x.test/{i}", "title": "Piso", "country": "ES", "city": "Murcia", "type": "apartment",
-            "price": price, "currency": "EUR", "price_eur": price, "area": area, "overview": 0, "risks": [], **k}
+            "price": price, "currency": "EUR", "price_eur": price, "area": area, "overview": 0, "in_city": 1, "risks": [], **k}
 
 
 def test_rating():

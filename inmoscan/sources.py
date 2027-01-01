@@ -210,7 +210,8 @@ def _positive(value):
 
 
 def strip(html):
-    return BeautifulSoup(html or "", "html.parser").get_text(" ", strip=True)
+    html = html or ""
+    return BeautifulSoup(html, "html.parser").get_text(" ", strip=True) if "<" in html or "&" in html else html.strip()
 
 
 def from_jsonld(html, base):

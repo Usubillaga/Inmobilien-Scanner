@@ -1,7 +1,9 @@
 import argparse
+import json
 import os
+from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, url_for
 
 from .data import CITIES, GUIDES, REVIEWED
 from .db import DB
@@ -27,16 +29,34 @@ def create_app(path, demo=False):
     def index():
         return render_template("index.html", guides=GUIDES, reviewed=REVIEWED, demo=demo)
 
-    @app.get("/api/data")
-    def data():
+    def payload():
         ready, missing = active()
         rows = rate(db.listings())
         for x in rows:
             lo, hi = GUIDES[x["country"]]["costs"]
             x["total_eur"] = [x["price_eur"] * (1 + p / 100) for p in (lo, hi)] if x["price_eur"] else None
-        return jsonify(listings=rows, risks=RISK_TEXT, status=scanner.status, demo=demo,
+        return dict(listings=rows, risks=RISK_TEXT, status=scanner.status, demo=demo,
                        sources=[s.name for s in ready],
                        missing=[{"name": s.name, "env": s.env} for s in missing])
+
+    @app.get("/api/data")
+    def data():
+        return jsonify(payload())
+
+    def export():
+        """The whole page with its data in one file that opens without a server."""
+        with app.test_request_context():
+            html = render_template("index.html", guides=GUIDES, reviewed=REVIEWED, demo=demo)
+            css, js = (url_for("static", filename=f) for f in ("style.css", "app.js"))
+        static = Path(app.static_folder)
+        # "<" is escaped so that listing text cannot close the script element.
+        data = json.dumps(payload(), ensure_ascii=False).replace("<", "\\u003c")
+        html = html.replace(f'<link rel="stylesheet" href="{css}">', f"<style>{(static / 'style.css').read_text('utf-8')}</style>")
+        html = html.replace(f'<script src="{js}" defer></script>', "")
+        return html.replace("</body>", f"<script>window.SNAPSHOT = {data};</script>\n"
+                            f"<script>{(static / 'app.js').read_text('utf-8')}</script>\n</body>")
+
+    app.export = export
 
     @app.get("/api/status")
     def status():
@@ -69,12 +89,17 @@ def main():
     a.add_argument("--port", type=int, default=8000)
     a.add_argument("--db", default=os.environ.get("INMOSCAN_DB", "inmoscan.db"))
     a.add_argument("--demo", action="store_true", help="show invented listings to try the page")
+    a.add_argument("--export", metavar="FILE", help="write the page with the saved results to one HTML file and stop")
     o = a.parse_args()
     if o.demo:
         from .demo import fill
         o.db = "demo.db"
         fill(DB(o.db))
-    create_app(o.db, o.demo).run(host="127.0.0.1", port=o.port)
+    app = create_app(o.db, o.demo)
+    if o.export:
+        Path(o.export).write_text(app.export(), "utf-8")
+        return print("Written to", o.export)
+    app.run(host="127.0.0.1", port=o.port)
 
 
 if __name__ == "__main__":
