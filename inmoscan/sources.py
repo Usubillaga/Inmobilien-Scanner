@@ -10,7 +10,7 @@ import requests
 from bs4 import BeautifulSoup
 from protego import Protego
 
-from .german import offers
+from . import german, spanish
 
 UA = "InmobilienScanner/1.0 (personal property search bot)"
 MAX_BYTES = 3_000_000
@@ -70,7 +70,7 @@ class Tavily:
     """Searches the open web; has a free monthly quota without a card."""
     name = "Tavily web search"
     env = ("TAVILY_API_KEY",)
-    countries = set(TERMS) - {"DE"}  # there it finds almost only result lists; see GermanPortals
+    countries = set(TERMS) - {"DE", "ES"}  # there it finds almost only result lists; see Portals
     names = {"DE": "germany", "ES": "spain", "AR": "argentina", "PY": "paraguay",
              "UY": "uruguay", "PA": "panama", "CO": "colombia"}
 
@@ -84,27 +84,33 @@ class Tavily:
             yield {"url": x.get("url"), "title": strip(x.get("title")), "snippet": strip(x.get("content"))}
 
 
-class GermanPortals:
-    """Immowelt and Kleinanzeigen through Tavily's index, not by reading the portals."""
-    name = "Immowelt and Kleinanzeigen via Tavily"
+class Portals:
+    """Single portals through Tavily's index, not by reading the portals."""
     env = ("TAVILY_API_KEY",)
-    countries = {"DE"}
-    portals = ("immowelt.de", "kleinanzeigen.de")
+
+    def __init__(self, name, country, index, portals, query, offers):
+        self.name, self.countries = f"{name} via Tavily", {country}
+        self.index, self.portals, self.query, self.offers = index, portals, query, offers
 
     def search(self, country, city, kind, max_eur):
-        word = "Haus" if kind == "house" else "Eigentumswohnung"
         seen = set()
         for portal in self.portals:
             r = requests.post("https://api.tavily.com/search", timeout=60,
                               headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"},
-                              json={"query": f"{word} kaufen {city}", "search_depth": "basic", "max_results": 20,
-                                    "country": "germany", "include_domains": [portal], "include_raw_content": "text"})
+                              json={"query": self.query[kind].format(city), "search_depth": "basic", "max_results": 20,
+                                    "country": self.index, "include_domains": [portal], "include_raw_content": "text"})
             time.sleep(0.7)
-            found = [x for page in _json(r, self.name).get("results", []) for x in offers(page, city, kind)]
+            found = [x for page in _json(r, self.name).get("results", []) for x in self.offers(page, city, kind)]
             for x in sorted(found, key=lambda x: bool(x["entry"])):  # pages of their own first
                 if (x["price"], x["area"]) not in seen:
                     seen.add((x["price"], x["area"]))
                     yield x
+
+
+GERMAN = Portals("Immowelt and Kleinanzeigen", "DE", "germany", ("immowelt.de", "kleinanzeigen.de"),
+                 {"apartment": "Eigentumswohnung kaufen {}", "house": "Haus kaufen {}"}, german.offers)
+SPANISH = Portals("yaencontre, Idealista and pisos.com", "ES", "spain", spanish.PORTALS,
+                  {"apartment": "piso en venta en {} capital", "house": "casa o chalet en venta en {} capital"}, spanish.offers)
 
 
 class Idealista:
@@ -276,6 +282,6 @@ def from_jsonld(html, base):
 
 def active():
     """(usable sources, sources that lack a key)"""
-    every = [Tavily(), GermanPortals(), Brave(), Idealista(), MercadoLibre(), Watch()]
+    every = [Tavily(), GERMAN, SPANISH, Brave(), Idealista(), MercadoLibre(), Watch()]
     ready = [s for s in every if all(os.environ.get(k) for k in s.env) and s.countries]
     return ready, [s for s in every if s.env and s not in ready]

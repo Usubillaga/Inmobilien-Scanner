@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       scan:
-        description: Scan now (about 100 Tavily credits). Off - only publish the saved page.
+        description: Scan now (about 120 Tavily credits). Off - only publish the saved page.
         type: boolean
         default: true
   push:

@@ -1,6 +1,8 @@
 """Rows for the public page: facts and a description in our own words, never the ad's text."""
 import re
 
+from .spanish import PORTALS
+
 KEEP = ("url", "city", "country", "type", "price", "currency", "price_eur", "area", "rooms", "eur_m2",
         "total_eur", "rating", "discount", "comparables", "zone", "risks")
 _NOT = re.compile(r"\b(?:kein\w*|ohne|nicht|sin|no|not|without)\W+(?:\w+\W+)?$", re.I)
@@ -22,6 +24,7 @@ FEATURES = [(name, re.compile(rx, re.I)) for name, rx in (
     ("top floor", r"dachgeschoss|[áa]tico|penthouse"),
     ("no agent commission", r"provisionsfrei|sin comisi[óo]n"),
 )]
+_STREET = re.compile(r"^(?:calle|c/|avenida|avda|av\.|plaza|paseo|carretera|camino|carril|vereda|ronda de|travesía)|\d", re.I)
 _YEAR = re.compile(r"(?:baujahr|erbaut|errichtet|a[ñn]o de construcci[óo]n|construid[oa] en)\D{0,25}?\b(1[89]\d\d|20[0-3]\d)\b"
                    r"|\b(1[89]\d\d|20[0-3]\d)\b(?: in \w+ \w+)? (?:erbaut|errichtet)", re.I)
 
@@ -36,7 +39,10 @@ def describe(x):
 
 
 def place(x):
-    """District, town and postcode. Only Immowelt states them in a fixed order."""
+    """District, town and postcode, where the portal states them in a fixed order."""
+    if x["country"] == "ES" and any(p in x["url"] for p in PORTALS) and " en " in x["title"]:
+        parts = [p.strip() for p in x["title"].split(" en ", 1)[1].split(",")][-2:]
+        return ", ".join(p for p in parts if len(p) < 50 and not _STREET.search(p)), None
     code = re.search(r"\((\d{5})\)", x["title"]) if x["country"] == "DE" else None
     names = []
     if code and "immowelt.de/" in x["url"]:

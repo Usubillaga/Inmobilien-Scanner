@@ -3,9 +3,14 @@ import re
 from collections import defaultdict
 from statistics import median
 
+from .parse import plain
+from .spanish import PORTALS
+
 MIN_COMPARABLES = 5
-MIN_IN_POSTCODE = 8  # with this many, compare within the postcode instead of the city
+MIN_IN_ZONE = 8  # with this many, compare within the postcode or district instead of the city
 GOOD = 0.20        # at least 20% below the median
+# These explain a low price: such an offer is no bargain and no yardstick for others.
+REASONS = {"bare_ownership", "occupied", "leasehold", "possession_only", "auction", "share"}
 SUSPICIOUS = 0.50  # so far below that an error, a hidden defect or fraud is likelier
 
 
@@ -21,9 +26,20 @@ def unique(listings):
     return out
 
 
-def postcode(x):
-    m = re.search(r"\((\d{5})\)", x["title"]) if x["country"] == "DE" else None
-    return m and m[1]
+def zone_of(x):
+    """Postcode in Germany; district in Spain, from "Piso en Patraix, Valencia"."""
+    if x["country"] == "DE":
+        m = re.search(r"\((\d{5})\)", x["title"])
+        return m and m[1]
+    if x["country"] == "ES" and any(p in x["url"] for p in PORTALS) and x["in_city"]:
+        parts = re.split(r" en ", x["title"].split(" — ")[0], maxsplit=1)[-1].split(",")
+        return parts[-2].strip() if len(parts) > 1 else None
+    return None
+
+
+def same(zone):
+    """One key for "Oliveros-Altamira" and "Oliveros Altamira"."""
+    return zone and " ".join(re.findall(r"\w+", plain(zone)))
 
 
 def rate(listings):
@@ -33,14 +49,14 @@ def rate(listings):
         x["eur_m2"] = None
         if x["price_eur"] and x["area"] and not x["overview"]:
             x["eur_m2"] = x["price_eur"] / x["area"]
-        if x["eur_m2"] and x["in_city"]:
+        if x["eur_m2"] and x["in_city"] and not REASONS & set(x["risks"]):
             # The same flat on three portals must count once.
-            for zone in {None, postcode(x)}:
+            for zone in {None, same(zone_of(x))}:
                 groups[x["country"], x["city"], x["type"], zone][round(x["price_eur"], -2), round(x["area"])] = x["eur_m2"]
     for x in listings:
-        x["zone"] = postcode(x)
-        comps = groups.get((x["country"], x["city"], x["type"], x["zone"]), {})
-        if x["zone"] is None or len(comps) < MIN_IN_POSTCODE:
+        x["zone"] = zone_of(x)
+        comps = groups.get((x["country"], x["city"], x["type"], same(x["zone"])), {})
+        if x["zone"] is None or len(comps) < MIN_IN_ZONE:
             x["zone"] = None
             comps = groups.get((x["country"], x["city"], x["type"], None), {})
         x["comparables"] = len(comps)
@@ -53,6 +69,7 @@ def rate(listings):
             x["rating"] = "unrated"
         else:
             x["discount"] = 1 - x["eur_m2"] / median(comps.values())
-            x["rating"] = ("suspicious" if x["discount"] >= SUSPICIOUS
+            x["rating"] = ("reason" if x["discount"] >= GOOD and REASONS & set(x["risks"])
+                           else "suspicious" if x["discount"] >= SUSPICIOUS
                            else "good" if x["discount"] >= GOOD else "normal")
     return listings

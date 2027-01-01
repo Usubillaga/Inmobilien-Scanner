@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from inmoscan import german, parse, publish, scan, sources
+from inmoscan import german, parse, publish, scan, sources, spanish
 from inmoscan.app import create_app
 from inmoscan.data import CITIES, GUIDES
 from inmoscan.db import DB
@@ -300,3 +300,76 @@ def test_scan_that_lost_a_country_is_incomplete(tmp_path, monkeypatch):
     assert s.status["complete"]
     s.run(["DE", "ES"], 100000)
     assert not s.status["complete"]
+
+
+def spain(url, raw, title="", city="Valencia", kind="apartment"):
+    return [(x["price"], x["area"], x["rooms"], x["in_city"], x["title"])
+            for x in spanish.offers({"url": url, "title": title, "raw_content": raw}, city, kind)]
+
+
+def test_yaencontre_lists():
+    base = "https://www.yaencontre.com/venta/pisos/"
+    plain_list = "1 / 28\n134.500€\n4 habs.2 baños178 m²755,62 €/m²\nTranquilo.\n"
+    named = "Piso en Ruzafa, Valencia 374.900 €\n374.900 €\n3 habs.\n2 baños\n145 m²\nBonito.\nÁtico en Alfafar 99.000 €\n2 habs.\n1 baño\n70 m²\nX.\n"
+    assert spain(base + "valencia/barrio-patraix/f-garaje", plain_list) == [(134500, 178, 4, True, "Piso en Patraix, Valencia")]
+    assert spain(base + "torrent", plain_list) == []  # place unknown
+    assert [x[3:] for x in spain(base + "valencia", named)] == [(True, "Piso en Ruzafa, Valencia"), (False, "Ático en Alfafar")]
+    assert spain(base + "valencia", "Te mostramos otros inmuebles que te pueden interesar\n" + plain_list) == []
+
+
+def test_idealista_tells_the_city_from_the_province():
+    raw = "Precio\nPrecio del inmueble: 54.000 €\nPrecio por m²: 540 €/m²\nPiso de tres dormitorios."
+    def run(place, city):
+        return spain("https://www.idealista.com/inmueble/1", raw, f"Piso en venta en {place} — idealista", city)[0][1:4:2]
+    assert run("Calle X, 3, La Fama, Murcia", "Murcia") == (100, True)
+    assert run("Mula, Río Mula, Murcia", "Murcia") == (100, False)
+    assert run("Plaza, Mercado, Alicante / Alacant", "Alicante") == (100, True)
+    assert run("Agost, L'Alacantí, Alicante", "Alicante") == (100, False)
+
+
+def test_pisos_com_lists_and_ads():
+    url = "https://www.pisos.com/"
+    block = "TOP\n338.000 €\n{}\n{}\n4 habs.\n3 baños\n95 m²\nTexto.\n"
+    assert spain(url + "venta/casas-x", block.format("Casa adosada en calle Y", "Cortes (Distrito Centro. Madrid Capital)"), city="Madrid", kind="house") \
+        == [(338000, 95, 4, True, "Casa adosada en Cortes, Madrid")]
+    assert spain(url + "venta/pisos-x", block.format("Piso en Z", "Centro (Getafe)"), city="Madrid")[0][3] is False
+    own = "430.000 €\n 4 habs.\n 2 baños\n 162 m²\n 2.654 €/m²\nPiso en venta en Algirós\nAlgirós (Distrito Algirós. València Capital)\nmapa\n"
+    assert spain(url + "comprar/piso-1", own) == [(430000, 162, 4, True, "Piso en Algirós, Valencia")]
+
+
+def test_occupied_home_is_not_a_good_price():
+    rows = rate([listing(i, 100000 + i * 1000) for i in range(6)] + [listing(9, 70000, risks=["occupied"])])
+    assert rows[-1]["rating"] == "reason" and rows[-1]["comparables"] == 6
+
+
+def test_spanish_offers_compare_within_the_district():
+    es = {"country": "ES", "city": "Valencia"}
+    rows = rate([listing(f"yaencontre.com/a{i}", 100000 + i * 1000, title="Piso en Orriols, Valencia", **es) for i in range(8)]
+                + [listing(f"yaencontre.com/b{i}", 300000 + i * 1000, title="Piso en Ruzafa, Valencia", **es) for i in range(8)])
+    assert {r["rating"] for r in rows} == {"normal"} and rows[0]["zone"] == "Orriols"
+
+
+def test_portals_search_each_site_and_drop_repeats(monkeypatch):
+    asked = []
+    page = {"url": "https://www.yaencontre.com/venta/pisos/valencia", "title": "",
+            "raw_content": "134.500€\n4 habs.2 baños178 m²755,62 €/m²\nTranquilo.\n"}
+
+    class Reply:
+        ok, status_code = True, 200
+
+        def json(self):
+            return {"results": [page]}
+
+        def raise_for_status(self):
+            pass
+
+    def post(url, json, **k):
+        asked.append((json["include_domains"], json["query"]))
+        return Reply()
+
+    monkeypatch.setenv("TAVILY_API_KEY", "x")
+    monkeypatch.setattr(sources.requests, "post", post)
+    monkeypatch.setattr(sources.time, "sleep", lambda s: None)
+    got = list(sources.SPANISH.search("ES", "Valencia", "apartment", 150000))
+    assert [d for d, _ in asked] == [[p] for p in spanish.PORTALS] and "Valencia" in asked[0][1]
+    assert [x["price"] for x in got] == [134500]

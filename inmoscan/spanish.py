@@ -1,0 +1,118 @@
+"""Single offers from yaencontre, Idealista and pisos.com pages, as text in Tavily's index.
+
+Like german.py: result lists are split, and an offer read from a list links to
+that list plus "#offer-...".
+"""
+import hashlib
+import re
+
+from .german import _row
+from .parse import number, plain
+
+PORTALS = ("yaencontre.com", "idealista.com", "pisos.com")
+_NUM = r"\d[\d.]*(?:,\d+)?"
+# How each portal writes the city itself, as opposed to the province of the same name.
+SLUG = {"Alicante": "alicante-alacant"}
+TOWN = {"Valencia": {"valencia"}, "Alicante": {"alicante", "alicante / alacant", "alicante/alacant"}}
+# Idealista writes small towns as "Mula, Río Mula, Murcia": town, district of the province, province.
+_COMARCA = re.compile(
+    r"^(?:rio mula|vega (?:media|alta|del)|noroeste|altiplano|(?:alto|bajo) guadalentin|campo de cartagena|mar menor|oriental"
+    r"|levante|poniente|los velez|(?:alto|valle del|medio) almanzora|almanzora|(?:sierra|los) |filabres|nacimiento|alpujarra"
+    r"|(?:alto|bajo|medio) andarax|area metropolitana|metropolitana|cuenca|corredor|zona (?:norte|sur|este|oeste|noroeste|sureste|suroeste)"
+    r"|l'|la (?:marina|ribera|costera|safor|plana|canal|vega)|el (?:camp|comtat)|parque natural|area de |vinalopo |marina |vega baja|alto vinalopo|medio vinalopo|bajo vinalopo)")
+_KINDS = (r"(?:Piso|Ático|Dúplex|Estudio|Apartamento|Loft|Planta baja|Bajo|Entresuelo|Casa|Chalet|Villa|Bungalow|Finca|Masía|Torre|Adosado"
+          r"|Pareado|Cortijo|Edificio|Local|Garaje|Obra nueva)")
+_HOUSE = re.compile(r"^(?:casa|chalet|villa|adosad|pareado|finca|masia|torre|bungalow|cortijo)", re.I)
+_NOT_A_HOME = re.compile(r"^(?:edificio|local|garaje|parking|plaza|trastero|terreno|solar|parcela|nave|oficina|habitaci|obra nueva)", re.I)
+_BLOCK = re.compile(r"edificio (?:completo|entero|en venta)|presentan? (?:en exclusiva )?(?:este )?edificio|se vende edificio|venta de edificio", re.I)
+# "Piso en Ronda Sur, Murcia 374.900 €" / "374.900 €" / "3 habs." "2 baños" "145 m²" ...; the first line may be missing.
+_YAENCONTRE = re.compile(
+    rf"^(?:(?P<name>{_KINDS}[^\n€]{{0,40}}? en [^\n€]{{2,90}}?) )?(?P<price>{_NUM}) ?€[^\n]*\n(?:{_NUM} ?€[^\n]*\n)?"
+    rf"(?P<rooms>\d+) habs?\.\s*(?:\d+ ba[ñn](?:o|y)s?\s*)?(?P<area>{_NUM}) m²", re.M)
+# The name comes before the size in lists and after it on an offer's own page.
+_PISOS_LIST = re.compile(
+    rf"^(?P<price>{_NUM}) €[^\n]*\n\s*(?P<name>{_KINDS}[^\n€]*)\n\s*(?P<place>[^\n€]+)\n\s*(?:(?P<rooms>\d+) habs?\.\s*)?(?:\d+ baños?\s*)?(?P<area>{_NUM}) m²", re.M)
+_PISOS_OWN = re.compile(
+    rf"^(?P<price>{_NUM}) €[^\n]*\n\s*(?:(?P<rooms>\d+) habs?\.\s*)?(?:\d+ baños?\s*)?(?P<area>{_NUM}) m²\s+{_NUM} €/m²\s*\n\s*(?P<name>{_KINDS}[^\n€]*)\n\s*(?P<place>[^\n€]+)\n", re.M)
+
+
+def _is_town(name, city):
+    return plain(name).strip() in TOWN.get(city, {plain(city)})
+
+
+def offers(page, city, kind="apartment"):
+    for x in _offers(page, city):
+        house = bool(_HOUSE.search(x["title"]))
+        if (house == (kind == "house") and x["price"] >= 10_000 and x["area"] and 15 <= x["area"] <= 400 and (x["rooms"] or 0) <= 12
+                and not _NOT_A_HOME.search(x["title"]) and not _BLOCK.search(x["snippet"])):
+            yield x
+
+
+def _offers(page, city):
+    url, title, raw = page.get("url") or "", page.get("title") or "", page.get("raw_content") or ""
+    if "idealista.com/inmueble/" in url:
+        amount = re.search(rf"Precio del inmueble: ({_NUM}) €", raw)
+        per_m2 = re.search(rf"Precio por m²: ({_NUM}) €/m²", raw)
+        if amount and per_m2 and " en venta en " in title:
+            name = re.split(r" [—|] ", title)[0]
+            parts = [p.strip() for p in name.split(" en venta en ", 1)[1].split(",")]
+            inside = _is_town(parts[-1], city) and not (len(parts) > 1 and _COMARCA.search(plain(parts[-2])))
+            # Valencia and Alicante: the bilingual name is the city, the Spanish one alone the province.
+            if city in TOWN:
+                inside = inside and parts[-1] in ("València", "Alicante / Alacant", "Alicante/Alacant")
+            size = round(number(amount[1]) / number(per_m2[1]))
+            text = raw[per_m2.end():].strip()
+            rooms = re.search(r"\b(\d+) (?:habitaciones|dormitorios)", text)
+            yield _row(url, name.replace(" en venta en ", " en ", 1), text[:1500], number(amount[1]), size,
+                       rooms and number(rooms[1]), inside)
+    elif "yaencontre.com/" in url:
+        own = "/inmueble-" in url
+        here = re.search(r"/(?:venta|venda)/(pisos|casas|cases)/([^/?]+)", url)
+        in_list = bool(here) and here[2] == SLUG.get(city, plain(city))
+        # A page about one district says so in its address only.
+        part = re.search(r"/(?:barrio|distrito)-([^/?]+)", url)
+        quarter = part and re.sub(r"\b(?!(?:de|del|la|las|el|los|y|i)\b)\w", lambda m: m[0].upper(), part[1].replace("-", " "))
+        # Below this line follow offers from elsewhere.
+        for m, text in _split(_YAENCONTRE, raw.split("Te mostramos otros inmuebles")[0], own):
+            name = m["name"]
+            if own:
+                name = re.sub(r" en venta en ", " en ", re.split(r" · | - yaencontre", title)[0], count=1)
+            if name:
+                inside = _is_town(name.rsplit(",", 1)[-1].rsplit(" en ", 1)[-1], city)
+            elif in_list:
+                name, inside = f"{'Piso' if here[1] == 'pisos' else 'Casa'} en {f'{quarter}, ' if quarter else ''}{city}", True
+            else:
+                continue
+            yield _offer(url, m, name, text, inside, city, own)
+            if own:  # what follows on the page are other offers
+                break
+    elif "pisos.com/" in url:
+        own = next(_split(_PISOS_OWN, raw, own=True), None) if "/comprar/" in url else None
+        for m, text in [own] if own else _split(_PISOS_LIST, raw):
+            name = re.sub(r" en venta(?= en )", "", m["name"].strip())
+            town = {"alicante - alacant", "alicante alacant"} if city == "Alicante" else {f"{plain(city)} capital"}
+            where = plain(m["place"]).strip()
+            inside = where in town or any(where.endswith(f"{t})") for t in town)
+            place = m["place"].strip()
+            if inside:
+                place = f"{place.split('(')[0].strip()}, {city}" if "(" in place else city
+            yield _offer(url, m, f"{name.split(' en ')[0]} en {place}", text, inside, city, bool(own))
+
+
+# Buttons, or the price of an offer whose size is missing: the description is over.
+_END = re.compile(rf"^\s*(?:logo|Llamar.*|Publicidad|Contactar|Estos anuncios también.*|{_NUM} ?€)\s*$", re.M)
+
+
+def _split(pattern, raw, own=False):
+    found = list(pattern.finditer(raw))
+    for m, after in zip(found, found[1:] + [None]):
+        text = raw[m.end():after.start() if after else m.end() + (1500 if own else 600)]
+        text = re.sub(rf"^\s*{_NUM} €/m²", "", text)
+        # On an offer's own page the buttons come before the description.
+        yield m, text if own else _END.split(text, maxsplit=1)[0]
+
+
+def _offer(url, m, name, text, inside, city, own):
+    amount, size = number(m["price"]), number(m["area"])
+    key = None if own else hashlib.sha1(f"{amount}|{size}|{city}".encode()).hexdigest()[:10]
+    return _row(url, name, text, amount, size, m["rooms"] and number(m["rooms"]), inside, key)

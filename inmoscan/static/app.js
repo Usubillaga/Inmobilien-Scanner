@@ -22,8 +22,9 @@ function el(tag, text, cls) {
 
 function tag(x) {
   const v = {p: Math.round(Math.abs(x.discount ?? 0) * 100),
-    of: t(x.zone ? "median of {n} in postcode {z}" : "median of {n} in the city", {n: x.comparables, z: x.zone})};
+    of: t(!x.zone ? "median of {n} in the city" : /^\d/.test(x.zone) ? "median of {n} in postcode {z}" : "median of {n} in {z}", {n: x.comparables, z: x.zone})};
   if (x.rating === "good") return el("span", t("Good price: {p}% below {of}", v), "tag good");
+  if (x.rating === "reason") return el("span", t("Cheap for a reason: {p}% below {of}", v), "tag suspicious");
   if (x.rating === "suspicious") return el("span", t("Suspiciously cheap: {p}% below {of}", v), "tag suspicious");
   if (x.rating === "normal") return el("span", t(x.discount >= 0 ? "{p}% below {of}" : "{p}% above {of}", v), "tag");
   if (x.rating === "elsewhere") return el("span", t("Not rated: may be outside the city"), "tag");
@@ -73,9 +74,10 @@ function card(x) {
   return li;
 }
 
+const doubtful = x => x.rating === "suspicious" || x.rating === "reason";
 const SORT = {
   // Suspicious prices go last, so the "best" results are not the likeliest scams.
-  discount: (a, b) => (a.rating === "suspicious") - (b.rating === "suspicious") || (b.discount ?? -9) - (a.discount ?? -9),
+  discount: (a, b) => doubtful(a) - doubtful(b) || (b.discount ?? -9) - (a.discount ?? -9),
   price: (a, b) => (a.price_eur ?? Infinity) - (b.price_eur ?? Infinity) || 0,
   m2: (a, b) => (a.eur_m2 ?? 1e12) - (b.eur_m2 ?? 1e12),
   new: (a, b) => b.first_seen - a.first_seen,
