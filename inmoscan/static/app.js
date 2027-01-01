@@ -79,7 +79,8 @@ const old = x => adNumber(x) && adNumber(x) < newest - OLD;
 // Ads rarely state a date. What we know: the day a scan first saw the offer, and the
 // number of the ad, which grows over time within its portal. Numbers of different
 // portals cannot be compared, so each ad gets its rank among those of its portal.
-const SERIES = [/(fincaraiz)\.com\.co\/[\w-]+-en-venta[\w-]*\/(\d+)$/, /(kleinanzeigen)\.de\/s-anzeige\/[^/]+\/(\d+)/,
+const SERIES = [/(zonaprop)\.com\.ar\/propiedades\/.*-(\d+)\.html$/, /(argenprop)\.com\/[\w-]+--(\d+)$/,
+  /(fincaraiz)\.com\.co\/[\w-]+-en-venta[\w-]*\/(\d+)$/, /(kleinanzeigen)\.de\/s-anzeige\/[^/]+\/(\d+)/,
   /(idealista)\.com\/(?:\w\w\/)?inmueble\/(\d+)/, /(yaencontre)\.com\/.*\/inmueble-\d+-(\d+)/];
 function rankAds() {
   const series = new Map();

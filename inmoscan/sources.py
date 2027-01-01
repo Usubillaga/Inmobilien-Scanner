@@ -165,8 +165,8 @@ COLOMBIAN = Portals("Fincaraíz, Ciencuadras and Properati", "CO", "colombia", (
                     {"apartment": "apartamentos en venta en {}", "house": "casas en venta en {}"}, colombian.offers)
 
 
-# Two credits per city as well. The city's full name keeps out the province of the same name.
-ARGENTINE = Portals("Zonaprop, Argenprop and Mudafy", "AR", "argentina", (" ".join(argentine.PORTALS),),
+# Four credits per city: Mudafy hardly shows up in a search together with the other two. The city's full name keeps out the province of the same name.
+ARGENTINE = Portals("Zonaprop, Argenprop and Mudafy", "AR", "argentina", (" ".join(argentine.PORTALS[:2]), argentine.PORTALS[2]),
                     {"apartment": "departamentos en venta en {}", "house": "casas en venta en {}"}, argentine.offers)
 
 

@@ -48,14 +48,14 @@ never the ad's own text, and asks search engines not to index it.
 | Immowelt and Kleinanzeigen via Tavily | Germany | same key; 2 credits per search |
 | yaencontre, Idealista and pisos.com via Tavily | Spain | same key; 3 credits per search |
 | Fincaraíz, Ciencuadras and Properati via Tavily | Colombia | same key; 1 credit per search |
-| Zonaprop, Argenprop and Mudafy via Tavily | Argentina | same key; 1 credit per search |
+| Zonaprop, Argenprop and Mudafy via Tavily | Argentina | same key; 2 credits per search |
 | Tavily web search | Paraguay, Uruguay, Panama | `TAVILY_API_KEY` (1,000 free credits a month, one per search) |
 | Brave web search | all seven countries | `BRAVE_API_KEY` (paid per search) |
 | Idealista API | Spain | `IDEALISTA_KEY`, `IDEALISTA_SECRET` (Idealista grants access on request) |
 | Mercado Libre API | Argentina, Uruguay, Colombia | `MELI_ACCESS_TOKEN` with search permission |
 | Watched pages | pages you choose | `watch.json`, see `watch.example.json` |
 
-A full scan makes one search per city and type, 186 with one web search source (308 Tavily credits). `MAX_QUERIES` (default 250)
+A full scan makes one search per city and type, 186 with one web search source (316 Tavily credits). `MAX_QUERIES` (default 250)
 caps searches per scan. Places are in `inmoscan/data.py`, in order of priority: cities and all islands with towns of their own
 in Germany (17) and Spain (11), the 32 departmental capitals of Colombia, then the other countries. `inmoscan/islands.py`
 says which municipality lies on which Spanish island.

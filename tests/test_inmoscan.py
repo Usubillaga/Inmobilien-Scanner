@@ -428,13 +428,13 @@ def test_only_due_places_are_scanned(monkeypatch):
     week = scan.due({p: now - 7 * day for p in every}, 200, now)
     assert ("DE", "Sylt") in week and ("ES", "Mallorca") in week and ("ES", "El Hierro") not in week and ("CO", "Bogotá") not in week
     first = scan.due({}, 200, now)
-    assert first[0][0] == "DE" and sum({"DE": 4, "ES": 6}.get(c, 2) for c, _ in first) <= 200
+    assert first[0][0] == "DE" and sum({"DE": 4, "ES": 6, "AR": 4}.get(c, 2) for c, _ in first) <= 200
     # A month of Mondays stays within the free quota and reaches every place.
     seen, spent = {p: now - 40 * day for p in every}, 0
     for w in range(1, 11):
         at = now + w * 7 * day
         places = scan.due(seen, 200, at)
-        cost = sum({"DE": 4, "ES": 6}.get(c, 2) for c, _ in places)
+        cost = sum({"DE": 4, "ES": 6, "AR": 4}.get(c, 2) for c, _ in places)
         spent += cost if w > 5 else 0
         seen |= {f"{c}/{city}": at for c, city in places}
     assert spent <= 1000 and max(at - t for t in seen.values()) <= 35 * day
