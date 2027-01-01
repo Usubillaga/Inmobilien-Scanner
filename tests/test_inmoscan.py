@@ -420,7 +420,7 @@ def test_island_offers_compare_within_the_municipality():
 
 
 def test_only_due_places_are_scanned(monkeypatch):
-    monkeypatch.setattr(scan, "active", lambda: ([sources.Tavily(), sources.GERMAN, sources.SPANISH, sources.COLOMBIAN], []))
+    monkeypatch.setattr(scan, "active", lambda: ([sources.Tavily(), sources.GERMAN, sources.SPANISH, sources.COLOMBIAN, sources.ARGENTINE], []))
     every = {f"{c}/{city}": 0 for c, names in CITIES.items() for city in names}
     now = 1_900_000_000
     day = 86400
