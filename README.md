@@ -1,7 +1,7 @@
 # Inmobilien-Scanner
 
 Immobilien günstig finden: a Python bot and local web page that search for flats and houses
-for sale in Germany, Spain, Argentina, Paraguay, Uruguay, Panama and Colombia, rate the
+for sale in Germany, Spain, Colombia, Argentina, Paraguay, Uruguay and Panama, rate the
 prices, flag risky wording, and explain what buying involves in each country.
 
 ## Start
@@ -33,7 +33,10 @@ Spanish and English. Set it up once:
 2. Settings → Secrets and variables → Actions → New repository secret: `TAVILY_API_KEY`.
 3. Actions → Weekly scan → Run workflow. Untick the scan to publish the saved page without spending credits.
 
-A scan uses about 120 Tavily credits, so about 520 a month. If it is incomplete, the run fails and the old page stays.
+Each Monday it scans the places that are due and keeps the page's offers from the others, with the date they were
+checked. The large places in Germany and Spain are due every week, small islands every four weeks, the twelve largest
+Colombian cities every two weeks, everything else every four weeks (`weeks` in `inmoscan/data.py`). That is about 190
+Tavily credits a week, at most 200, so about 800 a month. If a scan is incomplete, the run fails and the old page stays.
 The public page (`--export FILE --public`) shows facts and a short description built from keywords in the ad,
 never the ad's own text, and asks search engines not to index it.
 
@@ -49,8 +52,10 @@ never the ad's own text, and asks search engines not to index it.
 | Mercado Libre API | Argentina, Uruguay, Colombia | `MELI_ACCESS_TOKEN` with search permission |
 | Watched pages | pages you choose | `watch.json`, see `watch.example.json` |
 
-A full scan makes one search per city and type, 76 with one web search source (120 Tavily credits). `MAX_QUERIES` (default 150)
-caps searches per scan. Cities are in `inmoscan/data.py`.
+A full scan makes one search per city and type, 186 with one web search source (308 Tavily credits). `MAX_QUERIES` (default 250)
+caps searches per scan. Places are in `inmoscan/data.py`, in order of priority: cities and all islands with towns of their own
+in Germany (17) and Spain (11), the 32 departmental capitals of Colombia, then the other countries. `inmoscan/islands.py`
+says which municipality lies on which Spanish island.
 
 DuckDuckGo is not included: it has no official API for full web results, only unofficial scrapers
 that get throttled. Google's Custom Search API closed to new customers, and Bing's was retired.
@@ -69,7 +74,7 @@ The index can be days or weeks old.
 - Prices and sizes from web search are read from text and can be wrong or out of date. Open the listing.
 - Homes that may lie outside the city are shown but not rated: a village near Madrid is not a cheap Madrid flat.
 - "Good price" compares asking prices of at least five listings found for the same city and type,
-  in Germany within the postcode and in Spain within the district when it has eight or more. It ignores condition and is not a
+  in Germany within the postcode and in Spain within the district (on islands the municipality) when it has eight or more. It ignores condition and is not a
   valuation. Occupied homes, auctions, shares, ground rent and the like never count as a good price.
 - The guide is orientation, not legal advice. Items marked *verify* were not confirmed with a source.
 - The page is for your own computer. It has no login, so do not expose it to the internet.

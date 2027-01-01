@@ -16,6 +16,13 @@ POSTCODES = {
     "Gelsenkirchen": [(45879, 45899)], "Berlin": [(10115, 14199)],
     "Erfurt": [(99084, 99099)], "Jena": [(7743, 7749)], "Weimar": [(99423, 99427)], "Gera": [(7545, 7553)],
     "Suhl": [(98527, 98530)], "Altenburg": [(4600, 4600)],
+    # 17438 (Wolgast) and 17440 are left out: they are mostly mainland.
+    "Rügen": [(18528, 18528), (18546, 18546), (18551, 18556), (18569, 18586), (18609, 18609)],
+    "Usedom": [(17406, 17406), (17419, 17429), (17449, 17459)], "Hiddensee": [(18565, 18565)],
+    "Fehmarn": [(23769, 23769)], "Poel": [(23999, 23999)], "Sylt": [(25980, 25999)], "Föhr": [(25938, 25938)],
+    "Amrum": [(25946, 25946)], "Pellworm": [(25849, 25849)], "Helgoland": [(27498, 27498)], "Borkum": [(26757, 26757)],
+    "Juist": [(26571, 26571)], "Norderney": [(26548, 26548)], "Baltrum": [(26579, 26579)], "Langeoog": [(26465, 26465)],
+    "Spiekeroog": [(26474, 26474)], "Wangerooge": [(26486, 26486)],
 }
 _NUM = r"\d[\d.]*(?:,\d+)?"
 # "99.000 € 1.707 €/m² Wohnung zum Kauf 2 Zimmer · 58 m² · EG Ebersdorf, Chemnitz (09131) ..."
@@ -30,7 +37,7 @@ _KLEIN_LINES = re.compile(
     rf"^(?P<text>[^\n]{{10,}})\n(?P<area>{_NUM}) m²(?: · (?P<rooms>{_NUM}) Zi\.)?[^\n]*\n(?P<price>{_NUM}) €[^\n]{{0,4}}$", re.M)
 # Blocks of flats and shops appear in the same lists but are not a home.
 _NOT_A_HOME = re.compile(
-    r"mehrfamilienh|mfh\b|wohn- und gesch[äa]ft|gewerbe(?:einheit|objekt|immobilie)|salon|wohneinheiten\b|stellplatz zum kauf|mehrparteien", re.I)
+    r"mehrfamilienh|mfh\b|wohn- und gesch[äa]ft|gewerbe(?:einheit|objekt|immobilie)|salon|wohneinheiten\b|stellplatz zum kauf|mehrparteien|mobil(?:heim|home)|wohnwagen|wohnmobil|campingplatz|hausboot", re.I)
 _FLAT = re.compile(
     r"eigentumswohnung|\d[\d.,]*[- ]?(?:raum|zimmer|zi\.?)[- ]*(?:\w+-?)?wohnung|(?:etagen|dachgeschoss|erdgeschoss|maisonette)-?wohnung", re.I)
 _ZIP = re.compile(r"\((\d{5})\)")

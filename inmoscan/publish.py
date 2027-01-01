@@ -1,4 +1,5 @@
 """Rows for the public page: facts and a description in our own words, never the ad's text."""
+import json
 import re
 
 from .spanish import PORTALS
@@ -27,6 +28,35 @@ FEATURES = [(name, re.compile(rx, re.I)) for name, rx in (
 _STREET = re.compile(r"^(?:calle|c/|avenida|avda|av\.|plaza|paseo|carretera|camino|carril|vereda|ronda de|travesía)|\d", re.I)
 _YEAR = re.compile(r"(?:baujahr|erbaut|errichtet|a[ñn]o de construcci[óo]n|construid[oa] en)\D{0,25}?\b(1[89]\d\d|20[0-3]\d)\b"
                    r"|\b(1[89]\d\d|20[0-3]\d)\b(?: in \w+ \w+)? (?:erbaut|errichtet)", re.I)
+
+
+def read(path):
+    """The data of a published page, with the time each place was last scanned."""
+    text = path.read_text("utf-8")
+    start = text.index("window.SNAPSHOT = ") + len("window.SNAPSHOT = ")
+    data, _ = json.JSONDecoder().raw_decode(text[start:])
+    if "scanned" not in data:
+        data["scanned"] = {f"{x['country']}/{x['city']}": data["updated"] for x in data["listings"]}
+    return data
+
+
+def merge(new, old, cities, now, max_age_days=60):
+    """Keep the old page's offers from places that were not scanned this time."""
+    fresh = new["scanned"]
+    known = {f"{c}/{city}" for c, names in cities.items() for city in names}
+    kept = {p: at for p, at in old["scanned"].items()
+            if p in known and p not in fresh and now - at < max_age_days * 86400}
+    place = "{country}/{city}".format_map
+    new["listings"] = ([x for x in new["listings"] if place(x) in fresh]
+                       + [lean(x) for x in old["listings"] if place(x) in kept])
+    new["scanned"] = kept | fresh
+    new["updated"] = max(new["scanned"].values(), default=None)
+    return new
+
+
+def lean(x):
+    """Without empty fields, which make up a good part of the page's size."""
+    return {k: v for k, v in x.items() if v not in (None, [], "")}
 
 
 def describe(x):
@@ -60,4 +90,4 @@ def public(x):
         out[k] = out[k] and round(out[k])
     out["total_eur"] = out["total_eur"] and [round(v) for v in out["total_eur"]]
     out["discount"] = None if out["discount"] is None else round(out["discount"], 3)
-    return out | {"features": x["features"], "year": x["year"], "place": names, "code": code}
+    return lean(out | {"features": x["features"], "year": x["year"], "place": names, "code": code})

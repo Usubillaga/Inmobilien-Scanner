@@ -10,7 +10,7 @@ import requests
 from bs4 import BeautifulSoup
 from protego import Protego
 
-from . import german, spanish
+from . import german, islands, spanish
 
 UA = "InmobilienScanner/1.0 (personal property search bot)"
 MAX_BYTES = 3_000_000
@@ -71,6 +71,7 @@ class Tavily:
     name = "Tavily web search"
     env = ("TAVILY_API_KEY",)
     countries = set(TERMS) - {"DE", "ES"}  # there it finds almost only result lists; see Portals
+    credits = 1
     names = {"DE": "germany", "ES": "spain", "AR": "argentina", "PY": "paraguay",
              "UY": "uruguay", "PA": "panama", "CO": "colombia"}
 
@@ -88,16 +89,17 @@ class Portals:
     """Single portals through Tavily's index, not by reading the portals."""
     env = ("TAVILY_API_KEY",)
 
-    def __init__(self, name, country, index, portals, query, offers):
+    def __init__(self, name, country, index, portals, query, offers, suffix=""):
         self.name, self.countries = f"{name} via Tavily", {country}
-        self.index, self.portals, self.query, self.offers = index, portals, query, offers
+        self.index, self.portals, self.query, self.offers, self.suffix = index, portals, query, offers, suffix
+        self.credits = len(portals)
 
     def search(self, country, city, kind, max_eur):
         seen = set()
         for portal in self.portals:
             r = requests.post("https://api.tavily.com/search", timeout=60,
                               headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"},
-                              json={"query": self.query[kind].format(city), "search_depth": "basic", "max_results": 20,
+                              json={"query": self.query[kind].format(city if city in islands.ALL else f"{city}{self.suffix}"), "search_depth": "basic", "max_results": 20,
                                     "country": self.index, "include_domains": [portal], "include_raw_content": "text"})
             time.sleep(0.7)
             found = [x for page in _json(r, self.name).get("results", []) for x in self.offers(page, city, kind)]
@@ -110,7 +112,7 @@ class Portals:
 GERMAN = Portals("Immowelt and Kleinanzeigen", "DE", "germany", ("immowelt.de", "kleinanzeigen.de"),
                  {"apartment": "Eigentumswohnung kaufen {}", "house": "Haus kaufen {}"}, german.offers)
 SPANISH = Portals("yaencontre, Idealista and pisos.com", "ES", "spain", spanish.PORTALS,
-                  {"apartment": "piso en venta en {} capital", "house": "casa o chalet en venta en {} capital"}, spanish.offers)
+                  {"apartment": "piso en venta en {}", "house": "casa o chalet en venta en {}"}, spanish.offers, " capital")
 
 
 class Idealista:

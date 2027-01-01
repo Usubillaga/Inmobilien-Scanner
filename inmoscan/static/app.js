@@ -10,6 +10,7 @@ const names = Object.fromEntries([...form.elements.country].map(i => [i.value, i
 const num = (v, digits = 0) => new Intl.NumberFormat(LANGS[lang], {maximumFractionDigits: digits}).format(v);
 const money = (v, c = "EUR") => new Intl.NumberFormat(LANGS[lang], {style: "currency", currency: c, maximumFractionDigits: 0}).format(v);
 const day = d => new Date(d).toLocaleDateString(LANGS[lang], {dateStyle: "long", timeZone: "UTC"});
+const isle = city => data.islands?.includes(city);
 const hundreds = v => Math.round(v / 100) * 100;
 
 // Listing text comes from other websites: it is only ever set as text.
@@ -22,12 +23,12 @@ function el(tag, text, cls) {
 
 function tag(x) {
   const v = {p: Math.round(Math.abs(x.discount ?? 0) * 100),
-    of: t(!x.zone ? "median of {n} in the city" : /^\d/.test(x.zone) ? "median of {n} in postcode {z}" : "median of {n} in {z}", {n: x.comparables, z: x.zone})};
+    of: t(!x.zone ? (isle(x.city) ? "median of {n} on the island" : "median of {n} in the city") : /^\d/.test(x.zone) ? "median of {n} in postcode {z}" : "median of {n} in {z}", {n: x.comparables, z: x.zone})};
   if (x.rating === "good") return el("span", t("Good price: {p}% below {of}", v), "tag good");
   if (x.rating === "reason") return el("span", t("Cheap for a reason: {p}% below {of}", v), "tag suspicious");
   if (x.rating === "suspicious") return el("span", t("Suspiciously cheap: {p}% below {of}", v), "tag suspicious");
   if (x.rating === "normal") return el("span", t(x.discount >= 0 ? "{p}% below {of}" : "{p}% above {of}", v), "tag");
-  if (x.rating === "elsewhere") return el("span", t("Not rated: may be outside the city"), "tag");
+  if (x.rating === "elsewhere") return el("span", t("Not rated: may lie elsewhere"), "tag");
   return el("span", t(x.rating === "overview" ? "Portal results page" : "Not rated: too little data"), "tag");
 }
 
@@ -69,7 +70,8 @@ function card(x) {
   }
   const foot = el("div", null, "foot"), g = el("a", t("Rules: {c}", {c: t(names[x.country])}));
   g.href = `#guide-${x.country}`;
-  foot.append(el("span", new URL(x.url).hostname.replace(/^www\./, ""), "meta"), g);
+  const at = data.scanned?.[`${x.country}/${x.city}`];
+  foot.append(el("span", [new URL(x.url).hostname.replace(/^www\./, ""), at && t("Checked {date}", {date: day(at * 1000)})].filter(Boolean).join(" · "), "meta"), g);
   li.append(foot);
   return li;
 }
@@ -84,9 +86,31 @@ const SORT = {
 };
 const chosen = () => [...form.elements.country].filter(i => i.checked).map(i => i.value);
 
+// Offers the places of the chosen countries that have results, islands on their own.
+function places() {
+  const pick = form.elements.place, old = pick.value, groups = new Map();
+  for (const x of data.listings) {
+    const key = `${x.country} ${isle(x.city) ? 1 : 0}`;
+    if (!groups.has(key)) groups.set(key, new Set());
+    groups.get(key).add(x.city);
+  }
+  pick.replaceChildren(pick.options[0], ...chosen().flatMap(c => [0, 1].filter(i => groups.has(`${c} ${i}`)).map(i => {
+    const g = el("optgroup"), name = t(names[c]);
+    g.label = i ? t("Islands, {c}", {c: name}) : name;
+    g.append(...[...groups.get(`${c} ${i}`)].sort((a, b) => a.localeCompare(b)).map(city => {
+      const o = el("option", city);
+      o.value = `${c}/${city}`;
+      return o;
+    }));
+    return g;
+  })));
+  pick.value = [...pick.options].some(o => o.value === old) ? old : "";
+}
+
 function render() {
   const f = form.elements, on = chosen(), max = Number(f.max.value) || Infinity, show = f.show.value;
   const list = data.listings.filter(x => on.includes(x.country) && (!f.type.value || x.type === f.type.value) &&
+    (!f.place.value || f.place.value === `${x.country}/${x.city}`) &&
     (show === "leads" ? !x.price : x.price && (x.price_eur == null || x.price_eur <= max)) &&
     (show !== "good" || x.rating === "good") && (show !== "clean" || !x.risks.length)).sort(SORT[f.sort.value]);
   $("results").replaceChildren(...list.slice(0, shown).map(card));
@@ -109,6 +133,7 @@ function setLang(code) {
   fixed.forEach(([e, en]) => { e.textContent = t(en, values(e)); });
   $("updated").textContent = data.updated ? t("Last scan: {date}", {date: day(data.updated * 1000)}) : "";
   document.querySelectorAll("#langs button").forEach(b => b.setAttribute("aria-pressed", b.value === code));
+  places();
   render();
 }
 $("langs").addEventListener("click", e => {
@@ -125,6 +150,8 @@ function firstLang() {
 async function load() {
   data = window.SNAPSHOT || await (await fetch("/api/data")).json();
   if (window.SNAPSHOT) $("scan").hidden = true;
+  // The public page leaves out empty fields.
+  data.listings = data.listings.map(x => ({risks: [], features: [], ...x}));
   errors(data.status.errors);
   setLang(lang);
   if (data.status.running) poll();
@@ -147,7 +174,7 @@ async function poll() {
   }
 }
 
-form.addEventListener("input", () => { shown = PAGE; render(); });
+form.addEventListener("input", e => { shown = PAGE; if (e.target.name === "country") places(); render(); });
 $("more").addEventListener("click", () => { shown += PAGE; render(); });
 form.addEventListener("submit", async e => {
   e.preventDefault();

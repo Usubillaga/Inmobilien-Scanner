@@ -6,6 +6,7 @@ that list plus "#offer-...".
 import hashlib
 import re
 
+from . import islands
 from .german import _row
 from .parse import number, plain
 
@@ -24,7 +25,7 @@ _KINDS = (r"(?:Piso|Ático|Dúplex|Estudio|Apartamento|Loft|Planta baja|Bajo|Ent
           r"|Pareado|Cortijo|Edificio|Local|Garaje|Obra nueva)")
 _HOUSE = re.compile(r"^(?:casa|chalet|villa|adosad|pareado|finca|masia|torre|bungalow|cortijo)", re.I)
 _NOT_A_HOME = re.compile(r"^(?:edificio|local|garaje|parking|plaza|trastero|terreno|solar|parcela|nave|oficina|habitaci|obra nueva)", re.I)
-_BLOCK = re.compile(r"edificio (?:completo|entero|en venta)|presentan? (?:en exclusiva )?(?:este )?edificio|se vende edificio|venta de edificio", re.I)
+_BLOCK = re.compile(r"edificio (?:completo|entero|en venta)|presentan? (?:en exclusiva )?(?:este )?edificio|se vende edificio|venta de edificio|m[oó]bil[- ]?home|mobile[- ]home|casa m[oó]vil|caravana|\ben (?:un )?camping\b", re.I)
 # "Piso en Ronda Sur, Murcia 374.900 €" / "374.900 €" / "3 habs." "2 baños" "145 m²" ...; the first line may be missing.
 _YAENCONTRE = re.compile(
     rf"^(?:(?P<name>{_KINDS}[^\n€]{{0,40}}? en [^\n€]{{2,90}}?) )?(?P<price>{_NUM}) ?€[^\n]*\n(?:{_NUM} ?€[^\n]*\n)?"
@@ -60,6 +61,9 @@ def _offers(page, city):
             # Valencia and Alicante: the bilingual name is the city, the Spanish one alone the province.
             if city in TOWN:
                 inside = inside and parts[-1] in ("València", "Alicante / Alacant", "Alicante/Alacant")
+            if city in islands.ALL:
+                town, inside = islands.find(parts, city)
+                name = _on_island(name.replace(" en venta en ", " en ", 1), parts[0] if len(parts) > 1 else None, town, city) if inside else name
             size = round(number(amount[1]) / number(per_m2[1]))
             text = raw[per_m2.end():].strip()
             rooms = re.search(r"\b(\d+) (?:habitaciones|dormitorios)", text)
@@ -69,6 +73,10 @@ def _offers(page, city):
         own = "/inmueble-" in url
         here = re.search(r"/(?:venta|venda)/(pisos|casas|cases)/([^/?]+)", url)
         in_list = bool(here) and here[2] == SLUG.get(city, plain(city))
+        place = city
+        if here and city in islands.ALL:
+            place = islands.town(here[2], city) or city
+            in_list = place != city or islands.island(here[2]) == city
         # A page about one district says so in its address only.
         part = re.search(r"/(?:barrio|distrito)-([^/?]+)", url)
         quarter = part and re.sub(r"\b(?!(?:de|del|la|las|el|los|y|i)\b)\w", lambda m: m[0].upper(), part[1].replace("-", " "))
@@ -78,9 +86,14 @@ def _offers(page, city):
             if own:
                 name = re.sub(r" en venta en ", " en ", re.split(r" · | - yaencontre", title)[0], count=1)
             if name:
-                inside = _is_town(name.rsplit(",", 1)[-1].rsplit(" en ", 1)[-1], city)
+                last = name.rsplit(",", 1)[-1].rsplit(" en ", 1)[-1]
+                inside = _is_town(last, city)
+                if city in islands.ALL:
+                    parts = name.split(" en ", 1)[-1].split(",")
+                    town, inside = islands.find([p.strip() for p in [*parts[:-1], last]], city)
+                    name = _on_island(name, parts[0].strip() if len(parts) > 1 else None, town, city) if inside else name
             elif in_list:
-                name, inside = f"{'Piso' if here[1] == 'pisos' else 'Casa'} en {f'{quarter}, ' if quarter else ''}{city}", True
+                name, inside = f"{'Piso' if here[1] == 'pisos' else 'Casa'} en {f'{quarter}, ' if quarter else ''}{place}", True
             else:
                 continue
             yield _offer(url, m, name, text, inside, city, own)
@@ -94,9 +107,21 @@ def _offers(page, city):
             where = plain(m["place"]).strip()
             inside = where in town or any(where.endswith(f"{t})") for t in town)
             place = m["place"].strip()
-            if inside:
+            if city in islands.ALL:
+                outer = re.search(r"\(([^()]*)\)$", place)
+                town = islands.town(re.sub(r" Capital$", "", outer[1].split(". ")[-1] if outer else place), city)
+                inside = bool(town)
+                if town:
+                    place = f"{place.split('(')[0].strip()}, {town}" if outer else town
+            elif inside:
                 place = f"{place.split('(')[0].strip()}, {city}" if "(" in place else city
             yield _offer(url, m, f"{name.split(' en ')[0]} en {place}", text, inside, city, bool(own))
+
+
+def _on_island(name, quarter, town, island):
+    """Every title ends with the municipality, or with the island if that is all we know."""
+    quarter = quarter if quarter and not islands.town(quarter, island) else None
+    return f"{name.split(' en ')[0]} en {f'{quarter}, ' if quarter else ''}{town or island}"
 
 
 # Buttons, or the price of an offer whose size is missing: the description is over.

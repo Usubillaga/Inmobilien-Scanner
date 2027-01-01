@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       scan:
-        description: Scan now (about 120 Tavily credits). Off - only publish the saved page.
+        description: Scan what is due now (up to 200 Tavily credits). Off - only publish the saved page.
         type: boolean
         default: true
   push:
@@ -30,16 +30,18 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements.txt
-      # An incomplete scan stops here, so last week's page stays online.
-      - run: python -m inmoscan.scan --db scan.db
+      # Scans the places that are due and keeps the page's offers from all others.
+      # An incomplete scan stops here, so the page stays as it is.
+      - run: python -m inmoscan.scan --db scan.db --due docs/index.html --credits 200
         env:
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
-      - run: python -m inmoscan --db scan.db --export docs/index.html --public
+      - run: python -m inmoscan --db scan.db --export docs/index.html --public --keep docs/index.html
       # The weekly commit also keeps GitHub from pausing the schedule after 60 quiet days.
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/index.html
+          git diff --cached --quiet && exit 0
           git commit -m "Weekly scan"
           git pull --rebase origin main
           git push origin HEAD:main

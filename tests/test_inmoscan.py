@@ -373,3 +373,77 @@ def test_portals_search_each_site_and_drop_repeats(monkeypatch):
     got = list(sources.SPANISH.search("ES", "Valencia", "apartment", 150000))
     assert [d for d, _ in asked] == [[p] for p in spanish.PORTALS] and "Valencia" in asked[0][1]
     assert [x["price"] for x in got] == [134500]
+
+
+def test_island_towns():
+    from inmoscan import islands
+    assert [len(islands.TOWNS[i]) for i in islands.SPANISH] == [53, 5, 8, 1, 31, 21, 7, 6, 14, 6, 3]
+    assert islands.town("Palmas de Gran Canaria(Las)", "Gran Canaria") == "Las Palmas de Gran Canaria"
+    assert islands.town("palmas-de-gran-canaria-las", "Gran Canaria") == "Las Palmas de Gran Canaria"
+    assert islands.town("Ciudadela", "Menorca") == "Ciutadella de Menorca"
+    assert islands.town("San Bartolomé", "Gran Canaria") is None  # Lanzarote
+    assert islands.island("isla-gran-canaria") == "Gran Canaria" and islands.island("Palma") is None
+
+    def find(text, here):
+        return islands.find([p.strip() for p in text.split(",")], here)
+    arona = "Los Cristianos, Arona, Tenerife, Santa Cruz de Tenerife"
+    assert find(arona, "Tenerife") == ("Arona", True) and find(arona, "La Palma") == (None, False)
+    assert find("Tazacorte, La Palma, Santa Cruz de Tenerife", "Tenerife") == (None, False)
+    assert find("Tazacorte, La Palma, Santa Cruz de Tenerife", "La Palma") == ("Tazacorte", True)
+    assert find("Salud, Santa Cruz de Tenerife", "Tenerife") == ("Santa Cruz de Tenerife", True)
+    assert find("Es Viver, Ibiza", "Ibiza") == ("Ibiza", True)
+    assert find("San José, Ibiza, Balears (Illes)", "Ibiza") == ("Sant Josep de sa Talaia", True)
+
+
+def test_spanish_islands():
+    base = "https://www.yaencontre.com/venta/pisos/"
+    nameless = "1 / 28\n234.500€\n3 habs.2 baños78 m²3.006 €/m²\nTranquilo.\n"
+    named = "Piso en Santa Ponça, Calvià 374.900 €\n374.900 €\n3 habs.\n2 baños\n95 m²\nX.\nPiso en Arona 99.000 €\n2 habs.\n1 baño\n70 m²\nX.\n"
+    def titles(*a, city="Mallorca"):
+        return [x[3:] for x in spain(*a, city=city)]
+    assert titles(base + "calvia/distrito-palmanova", nameless) == [(True, "Piso en Palmanova, Calvià")]
+    assert titles(base + "isla-lanzarote", nameless, city="Lanzarote") == [(True, "Piso en Lanzarote")]
+    assert titles(base + "calvia", nameless, city="Ibiza") == []
+    assert titles(base + "isla-mallorca", named) == [(True, "Piso en Santa Ponça, Calvià"), (False, "Piso en Arona")]
+    ad = "Precio\nPrecio del inmueble: 200.000 €\nPrecio por m²: 2.000 €/m²\nPiso."
+    assert titles("https://www.idealista.com/inmueble/1", ad, "Piso en venta en Cala Millor, Manacor, Mallorca, Balears (Illes) — idealista") \
+        == [(True, "Piso en Cala Millor, Manacor")]
+    block = "TOP\n338.000 €\nPiso en calle Y\nPaguera (Calvià)\n4 habs.\n3 baños\n95 m²\nTexto.\n"
+    assert titles("https://www.pisos.com/venta/pisos-x", block) == [(True, "Piso en Paguera, Calvià")]
+    assert titles("https://www.pisos.com/venta/pisos-x", block, city="Menorca")[0][0] is False
+
+
+def test_island_offers_compare_within_the_municipality():
+    rows = rate([listing(f"pisos.com/a{i}", 100000 + i * 1000, title="Piso en Centro, Inca", country="ES", city="Mallorca") for i in range(8)])
+    assert rows[0]["zone"] == "Inca"
+
+
+def test_only_due_places_are_scanned(monkeypatch):
+    monkeypatch.setattr(scan, "active", lambda: ([sources.Tavily(), sources.GERMAN, sources.SPANISH], []))
+    every = {f"{c}/{city}": 0 for c, names in CITIES.items() for city in names}
+    now = 1_900_000_000
+    day = 86400
+    assert scan.due({p: now - 3 * day for p in every}, 200, now) == []
+    week = scan.due({p: now - 7 * day for p in every}, 200, now)
+    assert ("DE", "Sylt") in week and ("ES", "Mallorca") in week and ("ES", "El Hierro") not in week and ("CO", "Bogotá") not in week
+    first = scan.due({}, 200, now)
+    assert first[0][0] == "DE" and sum({"DE": 4, "ES": 6}.get(c, 2) for c, _ in first) <= 200
+    # A month of Mondays stays within the free quota and reaches every place.
+    seen, spent = {p: now - 40 * day for p in every}, 0
+    for w in range(1, 11):
+        at = now + w * 7 * day
+        places = scan.due(seen, 200, at)
+        cost = sum({"DE": 4, "ES": 6}.get(c, 2) for c, _ in places)
+        spent += cost if w > 5 else 0
+        seen |= {f"{c}/{city}": at for c, city in places}
+    assert spent <= 1000 and max(at - t for t in seen.values()) <= 35 * day
+
+
+def test_places_not_scanned_keep_their_offers():
+    old = {"listings": [{"country": "ES", "city": "Madrid", "price": 1, "year": None}, {"country": "ES", "city": "Murcia", "price": 2},
+                        {"country": "ES", "city": "Gone", "price": 3}], "scanned": {"ES/Madrid": 100, "ES/Murcia": 100, "ES/Gone": 100}}
+    new = {"listings": [{"country": "ES", "city": "Murcia", "price": 5}, {"country": "ES", "city": "Ibiza", "price": 6}],
+           "scanned": {"ES/Murcia": 200}}  # the search for Ibiza failed
+    got = publish.merge(new, old, CITIES, 300)
+    assert [x["price"] for x in got["listings"]] == [5, 1] and "year" not in got["listings"][1]
+    assert got["scanned"] == {"ES/Madrid": 100, "ES/Murcia": 200} and got["updated"] == 200

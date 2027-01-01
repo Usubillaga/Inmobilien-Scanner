@@ -2,12 +2,15 @@
 import argparse
 import os
 import threading
+import time
+from pathlib import Path
 
 import requests
 
 from . import parse
-from .data import CITIES
+from .data import CITIES, weeks
 from .db import DB
+from .publish import read
 from .sources import SourceError, active, clean_url
 
 FX_URL = "https://open.er-api.com/v6/latest/EUR"
@@ -51,6 +54,30 @@ def normalise(raw, country, city, kind, source, fx):
             "overview": int(overview), "in_city": int(raw["in_city"] if "in_city" in raw else parse.in_city(title, url, city)), "source": source}
 
 
+def due(scanned, credits, now):
+    """The places whose results are oldest for their interval, as far as the credits go.
+
+    scanned maps "ES/Mallorca" to the time of its last scan.
+    """
+    ready, _ = active()
+    waiting = []
+    for country, cities in CITIES.items():
+        for city in cities:
+            # Two days early is fine: the weekly start time varies.
+            late = (now - scanned.get(f"{country}/{city}", 0)) / 86400 - 7 * weeks(country, city)
+            if late >= -2:
+                waiting.append((late > 7 * weeks(country, city), weeks(country, city) == 1, country, city))
+    # Long overdue places first, then the weekly ones; otherwise in the order of CITIES.
+    waiting.sort(key=lambda w: (not w[0], not w[1]))
+    chosen = []
+    for *_, country, city in waiting:
+        cost = 2 * sum(getattr(s, "credits", 0) for s in ready if country in s.countries)
+        if cost <= credits:
+            credits -= cost
+            chosen.append((country, city))
+    return chosen
+
+
 class Scanner:
     def __init__(self, db):
         self.db = db
@@ -74,17 +101,19 @@ class Scanner:
             self.status["running"] = False
             self._lock.release()
 
-    def run(self, countries, max_eur, cities=None):
+    def run(self, countries, max_eur, cities=None, places=None):
         st = self.status
         ready, _ = active()
         fx = rates(self.db)
         if len(fx) == 1:
             st["errors"].append("Exchange rates unavailable: only euro prices can be compared")
-        jobs = [(s, c, city, kind) for c in countries for city in CITIES[c] if not cities or city in cities
+        if places is None:
+            places = [(c, city) for c in countries for city in CITIES[c] if not cities or city in cities]
+        jobs = [(s, c, city, kind) for c, city in places
                 for kind in ("apartment", "house") for s in ready if c in s.countries]
-        jobs = jobs[:int(os.environ.get("MAX_QUERIES", 150))]
+        jobs = jobs[:int(os.environ.get("MAX_QUERIES", 250))]
         st["total"] = len(jobs)
-        failed, filled = {}, set()
+        failed, filled, broken = {}, set(), set()
         for s, country, city, kind in jobs:
             if failed.get(s.name, 0) < 3:  # a source that keeps failing is dropped
                 try:
@@ -99,15 +128,24 @@ class Scanner:
                     msg = str(e) if isinstance(e, SourceError) else f"{s.name}: {type(e).__name__}"
                     if msg not in st["errors"]:
                         st["errors"].append(msg)
+                    broken.add((country, city))
+            else:
+                broken.add((country, city))
             st["done"] += 1
         # Whether the results are fit to replace those of an earlier scan.
-        st["complete"] = len(fx) > 1 and max(failed.values(), default=0) < 3 and filled >= set(countries)
+        st["complete"] = len(fx) > 1 and max(failed.values(), default=0) < 3 and all(
+            c in filled for c in countries if sum(c == country for country, _ in places) >= 3)
+        now = time.time()
+        self.db.set("scanned", (self.db.get("scanned")[0] or {})
+                    | {f"{c}/{city}": now for c, city in {(c, city) for _, c, city, _ in jobs} - broken})
 
 
 def main():
     a = argparse.ArgumentParser(description="Scan now, without the web page (for cron).")
     a.add_argument("--countries", default=",".join(CITIES))
     a.add_argument("--cities", help="only these cities, e.g. Erfurt,Gera")
+    a.add_argument("--due", metavar="PAGE", type=Path, help="only places whose results in this published page are due for renewal")
+    a.add_argument("--credits", type=int, default=200, help="with --due: spend at most this many Tavily credits")
     a.add_argument("--max-eur", type=float, default=150_000)
     a.add_argument("--db", default=os.environ.get("INMOSCAN_DB", "inmoscan.db"))
     o = a.parse_args()
@@ -120,8 +158,18 @@ def main():
         a.error("unknown city; use " + ", ".join(sorted(known)))
     if not active()[0]:
         a.error("no source configured; see README (TAVILY_API_KEY is free to start)")
+    places = None
+    if o.due:
+        places = [p for p in due(read(o.due)["scanned"], o.credits, time.time()) if p[0] in countries]
+        if not places:
+            return print("Nothing is due")
+        countries = list(dict.fromkeys(c for c, _ in places))
+        print("Scanning", ", ".join(city for _, city in places))
     s = Scanner(DB(o.db))
-    s.run(countries, o.max_eur, cities)
+    s.run(countries, o.max_eur, cities, places)
+    for c, city in places or []:
+        rows = [x for x in s.db.listings() if (x["country"], x["city"]) == (c, city)]
+        print(f"{c} {city}: {len(rows)} results, {sum(x['in_city'] for x in rows)} in place")
     print(f"{s.status['found']} results from {s.status['total']} searches")
     for e in s.status["errors"]:
         print("!", e)

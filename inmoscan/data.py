@@ -5,18 +5,35 @@ that country, read in search results on REVIEWED. checked=False: general
 knowledge that was not confirmed, so the page tells the reader to verify it.
 """
 
+from . import islands
+
 REVIEWED = "2027-01-01"
 
+# In order of priority: a scan with a credit limit starts with the first countries.
 CITIES = {
     "DE": ["Leipzig", "Chemnitz", "Magdeburg", "Halle (Saale)", "Gelsenkirchen", "Berlin",
-           "Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg"],
-    "ES": ["Valencia", "Alicante", "Murcia", "Almería", "Madrid"],
+           "Erfurt", "Jena", "Weimar", "Gera", "Suhl", "Altenburg", *islands.GERMAN],
+    "ES": ["Valencia", "Alicante", "Murcia", "Almería", "Madrid", *islands.SPANISH],
+    # Bogotá and the capitals of the other 31 departments.
+    "CO": ["Bogotá", "Medellín", "Cali", "Barranquilla", "Cartagena", "Santa Marta", "San Andrés", "Pereira", "Bucaramanga",
+           "Cúcuta", "Ibagué", "Armenia", "Manizales", "Villavicencio", "Pasto", "Montería", "Neiva", "Popayán", "Valledupar",
+           "Sincelejo", "Riohacha", "Tunja", "Yopal", "Florencia", "Quibdó", "Arauca", "Mocoa", "Leticia",
+           "San José del Guaviare", "Inírida", "Mitú", "Puerto Carreño"],
     "AR": ["Buenos Aires", "Córdoba", "Rosario", "Mendoza"],
     "PY": ["Asunción", "Encarnación", "San Bernardino", "Luque"],
     "UY": ["Montevideo", "Maldonado", "Colonia del Sacramento", "Salto"],
     "PA": ["Ciudad de Panamá", "David", "Coronado", "La Chorrera"],
-    "CO": ["Medellín", "Bogotá", "Cali", "Barranquilla", "Pereira"],
 }
+# Small markets change little and cost as many credits as large ones.
+_SMALL = {*islands.GERMAN[4:], "Formentera", "La Palma", "La Gomera", "El Hierro"}
+
+
+def weeks(country, city):
+    """How many weeks a place's results stay before the weekly scan renews them."""
+    if country in ("DE", "ES"):
+        return 4 if city in _SMALL else 1
+    return 2 if city in CITIES["CO"][:12] else 4
+
 
 GUIDES = {
     "DE": {
@@ -35,6 +52,7 @@ GUIDES = {
             ("For a flat, ask for the declaration of division, the last three owners' meeting minutes, the reserve fund and the monthly Hausgeld.", False),
             ("Ask for the energy certificate and price the heating and insulation work before you offer.", False),
             ("Court auctions (zvg-portal.de) can be cheap. Read the court's valuation report and bring the required security deposit.", False),
+            ("On the islands, ask the municipality about the second-home tax, and whether holiday letting or use as a second home is allowed for that flat.", False),
         ],
         "warnings": [
             ("Very cheap flats in shrinking towns often come with vacancy, special levies and little chance of resale.", False),
@@ -64,6 +82,7 @@ GUIDES = {
             ("Ask for the community's no-debt certificate, the last IBI receipt, the occupancy licence and the energy certificate.", False),
             ("Hire a lawyer who works only for you, not one offered by the agent or developer.", False),
             ("When you later sell as a non-resident, the buyer withholds 3% of the price for the tax office.", True),
+            ("On the islands, check three things first: the local tax rates, whether a holiday rental licence is still possible, and whether the home lies in the protected coastal strip.", False),
         ],
         "warnings": [
             ("Listings far below market are often occupied, bare ownership (nuda propiedad), or a bank's claim rather than a home.", False),
@@ -206,6 +225,7 @@ GUIDES = {
             ("Ask for no-debt certificates for property tax, betterment levy (valorización) and building administration.", False),
             ("Keep the exchange declaration. You need it to take the money out again and to support an investor visa.", False),
             ("The seller bears the withholding tax on the sale.", True),
+            ("On San Andrés, owning a home does not let you live there: residence is controlled by the island's office (OCCRE).", False),
         ],
         "warnings": [
             ("Money brought in cash or through informal channels is not registered as investment.", False),
