@@ -29,7 +29,7 @@ Add `--cities Erfurt,Gera` to spend credits on those cities only.
 `.github/workflows/weekly.yml` scans every Monday and publishes `docs/index.html` with GitHub Pages, in German,
 Spanish and English. Set it up once:
 
-1. Settings → Pages → Source: **GitHub Actions**.
+1. Settings → Pages: turn Pages on. Source **GitHub Actions** avoids publishing twice; branch `main` also works.
 2. Settings → Secrets and variables → Actions → New repository secret: `TAVILY_API_KEY`.
 3. Actions → Weekly scan → Run workflow. Untick the scan to publish the saved page without spending credits.
 
