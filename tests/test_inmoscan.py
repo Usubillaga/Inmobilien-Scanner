@@ -471,21 +471,18 @@ def colombia(url, raw, city, kind="apartment"):
     return [(x["price"], x["area"], x["rooms"], x["in_city"], x["title"]) for x in colombian.offers({"url": url, "raw_content": raw}, city, kind)]
 
 
-def test_fincaraiz_lists_name_offers_before_or_after_the_price():
-    url = "https://www.fincaraiz.com.co/venta/apartamentos/medellin/antioquia"
-    a = "$ 160.000.000\n\\+ $ 300.000 admin\n2 Habs. 1 Baño50 m²\n"
-    b = "$ 735.000.000\n2 Habs. 2 Baños100 m²\n"
-    na, nb = "Apartamento en venta en robledo, medellín\n", "Apartamento en venta en laureles, medellín\n"
-    want = [(160000000, 50, 2, True, "Apartamento en Robledo, Medellín"), (735000000, 100, 2, True, "Apartamento en Laureles, Medellín")]
-    assert colombia(url, "Apartamentos en Venta en Medellín\n" + a + na + "Lindo.\n" + b + nb, "Medellín") == want
-    assert colombia(url, "Apartamentos en Venta en Medellín\n" + na + "Lindo.\n" + a + nb + b, "Medellín") == want
-    assert colombia(url, a + b + na, "Medellín") == [want[0][:4] + ("Apartamento en Medellín",), want[1][:4] + ("Apartamento en Robledo, Medellín",)]
-    quarter = "https://www.fincaraiz.com.co/venta/apartamentos/laureles/occidente/medellin"
-    assert colombia(quarter, b, "Medellín") == [want[1]]  # unnamed: the address tells the district
-    assert colombia("https://www.fincaraiz.com.co/venta/apartamentos/baratos", a + b, "Medellín") == []
-    assert colombia(url, na + na + a + nb + nb + b, "Medellín") == want  # names shown twice
-    assert colombia(url, a + "Apartamento en venta en niquía, bello\n", "Medellín")[0][3] is False
-    assert colombia(url.replace("venta", "arriendo"), a + "Apartamento en arriendo en robledo, medellín\n", "Medellín") == []
+def test_fincaraiz_lists():
+    url = "https://www.fincaraiz.com.co/venta/casas/bogota/bogota-dc"
+    raw = ("Image\n\n1 / 25\n\nDestacado\n\n$ 685.000.000\n+ $ 280.000 admin\nCasa en Bogotá, Bogotá, d.c.\n\n3 Habs. 3 Baños150 m²\n\n"
+           "Casa en venta en villa magdala, bogotá\n\nEsta casa de 150 M2 vale $ 999.000.000.\n\n"
+           "$ 1.790.000.000\n\nCasa en Suba urbano, Bogotá, Bogotá, d.c.\n\n2 Habs. 3 Baños320 m²\n\nCasa en venta en bogotá\n\nX\n\n"
+           "$ 460.000.000\n\nCasa en Centro, Ibagué, Tolima\n\n2 Habs. 1 Baño160 m²\n\nCasa en venta en centro, ibagué\n\n"
+           "$ 350.000.000.000\n\nCasa en Bogotá, d.c.\n\n3 Habs. 3 Baños132 m²\n\nCasa en venta en bogotá\n")  # a typing error
+    assert colombia(url, raw, "Bogotá", "house") == [
+        (685000000, 150, 3, True, "Casa en Villa magdala, Bogotá"), (1790000000, 320, 2, True, "Casa en Suba urbano, Bogotá"),
+        (460000000, 160, 2, False, "Casa en centro, ibagué")]
+    assert colombia(url, raw, "Bogotá") == []
+    assert colombia(url, "$ 300.000.000\n2 Habs. 1 Baño60 m²\n", "Bogotá", "house") == [(300000000, 60, 2, True, "Casa en Bogotá")]
 
 
 def test_fincaraiz_ads():
