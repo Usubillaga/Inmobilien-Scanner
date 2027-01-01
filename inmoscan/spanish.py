@@ -6,7 +6,7 @@ that list plus "#offer-...".
 import hashlib
 import re
 
-from . import islands
+from . import islands, links
 from .german import _row
 from .parse import number, plain
 
@@ -96,7 +96,7 @@ def _offers(page, city):
                 name, inside = f"{'Piso' if here[1] == 'pisos' else 'Casa'} en {f'{quarter}, ' if quarter else ''}{place}", True
             else:
                 continue
-            yield _offer(url, m, name, text, inside, city, own)
+            yield _offer(url, m, name, text, inside, city, own, links.of(page, *m.span()))
             if own:  # what follows on the page are other offers
                 break
     elif "pisos.com/" in url:
@@ -115,7 +115,7 @@ def _offers(page, city):
                     place = f"{place.split('(')[0].strip()}, {town}" if outer else town
             elif inside:
                 place = f"{place.split('(')[0].strip()}, {city}" if "(" in place else city
-            yield _offer(url, m, f"{name.split(' en ')[0]} en {place}", text, inside, city, bool(own))
+            yield _offer(url, m, f"{name.split(' en ')[0]} en {place}", text, inside, city, bool(own), links.of(page, *m.span()))
 
 
 def _on_island(name, quarter, town, island):
@@ -137,7 +137,7 @@ def _split(pattern, raw, own=False):
         yield m, text if own else _END.split(text, maxsplit=1)[0]
 
 
-def _offer(url, m, name, text, inside, city, own):
+def _offer(url, m, name, text, inside, city, own, address=None):
     amount, size = number(m["price"]), number(m["area"])
-    key = None if own else hashlib.sha1(f"{amount}|{size}|{city}".encode()).hexdigest()[:10]
-    return _row(url, name, text, amount, size, m["rooms"] and number(m["rooms"]), inside, key)
+    key = None if own or address else hashlib.sha1(f"{amount}|{size}|{city}".encode()).hexdigest()[:10]
+    return _row(url if own else address or url, name, text, amount, size, m["rooms"] and number(m["rooms"]), inside, key)

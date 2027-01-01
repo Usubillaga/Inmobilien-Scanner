@@ -30,3 +30,20 @@ def split(markdown, base):
             size += 1
     out.append(markdown[last:])
     return "".join(out), links
+
+
+def of(page, start, end):
+    """The address of the one offer that is linked within this part of the text, or None."""
+    found = {u for a, b, u in page.get("ads", []) if a < end and b > start}
+    return found.pop() if len(found) == 1 else None
+
+
+def cards(page):
+    """(address, longest link text, text up to the next offer) for every offer linked from a list."""
+    text, seen = page["raw_content"], {}
+    for a, b, u in page.get("ads", []):
+        seen.setdefault(u, []).append((a, b))
+    first = sorted((spans[0][0], u) for u, spans in seen.items())
+    for (a, u), after in zip(first, first[1:] + [(len(text), None)]):
+        name = max((text[x:y].strip() for x, y in seen[u]), key=len)
+        yield u, name, text[a:min(after[0], a + 1500)]

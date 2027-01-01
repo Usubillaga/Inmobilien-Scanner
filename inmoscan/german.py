@@ -7,6 +7,7 @@ no address of its own: its link is the list page plus "#offer-...".
 import hashlib
 import re
 
+from . import links
 from .parse import area, number, price
 
 # Postcodes of the cities in data.CITIES, to leave out the surrounding towns.
@@ -35,6 +36,8 @@ _KLEIN = re.compile(
 # The same portal without postcodes: text, then size, then price on lines of their own.
 _KLEIN_LINES = re.compile(
     rf"^(?P<text>[^\n]{{10,}})\n(?P<area>{_NUM}) m²(?: · (?P<rooms>{_NUM}) Zi\.)?[^\n]*\n(?P<price>{_NUM}) €[^\n]{{0,4}}$", re.M)
+# An offer in the Markdown of a list, after its title: "58 m² · 2 Zi." "99.000 € VB".
+_KLEIN_CARD = re.compile(rf"(?P<area>{_NUM}) m²(?: · {_NUM} m²)?(?: · (?P<rooms>{_NUM}) Zi\.?)?[^€\d]{{0,60}}(?P<price>{_NUM}) €(?!/)")
 # Blocks of flats and shops appear in the same lists but are not a home.
 _NOT_A_HOME = re.compile(
     r"mehrfamilienh|mfh\b|wohn- und gesch[äa]ft|gewerbe(?:einheit|objekt|immobilie)|salon|wohneinheiten\b|stellplatz zum kauf|mehrparteien|mobil(?:heim|home)|wohnwagen|wohnmobil|campingplatz|hausboot", re.I)
@@ -75,13 +78,21 @@ def _offers(page, city):
         place = city.split(" (")[0].lower()
         here = place in title.lower() or f"/{place}/" in url.lower()
         # A withdrawn ad shows a result list instead, which starts with a count.
-        if "/s-anzeige/" in url and not re.search(r"\d+ - \d+ von ", raw[:200]):
+        if "/s-anzeige/" in url and not re.search(r"\d+ - \d+ von ", raw[:3000]):
             found = price(raw[:600], "DE")
-            size = re.search(rf"Wohnfläche ({_NUM}) m²", raw)
+            size = re.search(rf"Wohnfläche[\s*:|]+({_NUM}) m²", raw)
             if found and size:
-                rooms = re.search(rf"^Zimmer ({_NUM})", raw, re.M)
+                rooms = re.search(rf"^\W*Zimmer[\s*:|]+({_NUM})", raw, re.M)
                 name = raw.split("\n", 1)[0].strip() or title
                 yield _row(url, name, raw[:1500], found[0], number(size[1]), rooms and number(rooms[1]), here)
+            return
+        if page.get("ads"):
+            for address, name, text in links.cards(page):
+                m = _KLEIN_CARD.search(text)
+                if m and not _NOT_A_HOME.search(name):
+                    code = re.search(r"\b\d{5}\b", text[:m.start()])
+                    about = text[:m.start()].split(name, 1)[-1]
+                    yield _listed(url, m, name[:90].rstrip(" .") + (f" ({code[0]})" if code else ""), about, code and code[0], city, address)
             return
         listed = False
         for line in raw.split("\n"):
@@ -96,10 +107,10 @@ def _offers(page, city):
                     yield _listed(url, m, m["text"][:90].rstrip(" ."), m["text"], None, city)
 
 
-def _listed(url, m, name, text, postcode, city):
+def _listed(url, m, name, text, postcode, city, address=None):
     size, amount = number(m["area"]), number(m["price"])
-    key = hashlib.sha1(f"{amount}|{size}|{postcode}".encode()).hexdigest()[:10]
-    return _row(url, name, text, amount, size, m["rooms"] and number(m["rooms"]), bool(postcode) and in_city(postcode, city), key)
+    key = None if address else hashlib.sha1(f"{amount}|{size}|{postcode}".encode()).hexdigest()[:10]
+    return _row(address or url, name, text, amount, size, m["rooms"] and number(m["rooms"]), bool(postcode) and in_city(postcode, city), key)
 
 
 def _row(url, title, text, amount, size, rooms, inside, entry=None):

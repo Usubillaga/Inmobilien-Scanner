@@ -7,6 +7,7 @@ import hashlib
 import re
 import time
 
+from . import links
 from .german import _row
 from .parse import plain
 
@@ -90,12 +91,12 @@ def _offers(page, city):
                 about = raw.find("Descripción")
                 yield _offer(url, m, named["name"], named["place"], raw[about if about > 0 else m.end():][:1500], city, True, raw[:4000])
             return
-        yield from _finca_list(url, raw, city)
+        yield from _finca_list(page, url, raw, city)
     elif "ciencuadras.com/" in url:
         found = list(_CIEN.finditer(raw))
         for m in found:
             # The city comes first here: "medellín, el poblado, el diamante no. 2".
-            yield _offer(url, m, m["name"], ",".join(reversed(m["place"].split(","))), "", city)
+            yield _offer(url, m, m["name"], ",".join(reversed(m["place"].split(","))), "", city, address=links.of(page, *m.span()))
     elif "properati.com.co/" in url:
         if "/detalle/" in url:
             m = _PROPERATI_OWN.search(raw)
@@ -109,17 +110,39 @@ def _offers(page, city):
             name = re.match(_KIND, m["title"] or "", re.I) or re.search(r"(?<=/)(?:apartamento|casa)(?=/)", url)
             if name and not _old(text):
                 # "Lili, Cali, Valle del Cauca": the department is last.
-                yield _offer(url, m, name[0], m["place"].rsplit(",", 1)[0], f"{m['title'] or ''} {text[:300]}", city)
+                yield _offer(url, m, name[0], m["place"].rsplit(",", 1)[0], f"{m['title'] or ''} {text[:300]}", city, address=links.of(page, *m.span()))
 
 
-def _finca_list(url, raw, city):
+_FINCA_AD = re.compile(r"/([\w-]+?)-en-venta(?:-en-([\w-]+))?/\d+$")
+
+
+def _from_address(address, text, city):
+    """("apartamento", "Belén rincón, Medellín") from ".../apartamento-en-venta-en-belen-rincon-medellin/123"."""
+    m = _FINCA_AD.search(address)
+    if not m or not re.match(_KIND, m[1], re.I):
+        return None
+    words = (m[2] or "").split("-")
+    for n in range(len(words)):
+        if is_city(" ".join(words[n:]), city):
+            quarter = " ".join(words[:n])
+            # The address has no accents; the text may show the name with them.
+            at = re.search(rf"\b{quarter}\b", plain(text)) if quarter and len(plain(text)) == len(text) else None
+            return m[1], ", ".join(p for p in (text[at.start():at.end()].capitalize() if at else quarter, city) if p)
+    return m[1], " ".join(words)
+
+
+def _finca_list(page, url, raw, city):
     found = list(_FINCA.finditer(raw))
     path = re.search(r"/venta/(apartamento|casa)s/", url)
     for m, after in zip(found, found[1:] + [None]):
         # "San nicolas, Cali, Valle del cauca", "Medellín, Antioquia": the department is last.
         where = [p.strip() for p in (m["where"] or "").split(",")]
+        address = links.of(page, *m.span())
+        known = address and _from_address(address, raw[m.start():m.start() + 900], city)
         at = next((i for i, p in enumerate(where) if is_city(p, city)), None)
-        if m["place"]:
+        if known:
+            name, place = known
+        elif m["place"]:
             name, place = m["name"], m["place"]
         elif at is not None:
             name, place = re.search(_KIND, m[0], re.I)[0], ", ".join(where[:at + 1])
@@ -130,7 +153,7 @@ def _finca_list(url, raw, city):
         if at and is_city(place, city):
             place = f"{where[0]}, {city}"
         text = raw[m.end():after.start() if after else m.end() + 600]
-        yield _offer(url, m, name, place, _NEXT.split(text, maxsplit=1)[0][:600], city)
+        yield _offer(url, m, name, place, _NEXT.split(text, maxsplit=1)[0][:600], city, address=address)
 
 
 def _old(text):
@@ -140,7 +163,7 @@ def _old(text):
     return bool(m) and (now.tm_year - int(m[2])) * 12 + now.tm_mon - 1 - _MONTHS.index(m[1].lower()) > 13
 
 
-def _offer(url, m, name, place, text, city, own=False, details=""):
+def _offer(url, m, name, place, text, city, own=False, details="", address=None):
     parts = [p.strip(" .#*") for p in place.split(",") if p.strip(" .#*")]
     inside = bool(parts) and is_city(parts[-1], city)
     if inside:
@@ -154,6 +177,6 @@ def _offer(url, m, name, place, text, city, own=False, details=""):
     level = estrato(details) or estrato(text) or (listed and int(listed[1]))
     if level:  # first, so that it survives when the text is shortened
         text = f"Estrato {level}. {text}"
-    key = None if own else hashlib.sha1(f"{amount}|{size}|{city}".encode()).hexdigest()[:10]
+    key = None if own or address else hashlib.sha1(f"{amount}|{size}|{city}".encode()).hexdigest()[:10]
     kind = "Casa" if name.lower().startswith("casa") else "Apartamento"
-    return _row(url, f"{kind} en {where}", text, amount, size, m["rooms"] and int(m["rooms"]), inside, key) | {"currency": "COP"}
+    return _row(address or url, f"{kind} en {where}", text, amount, size, m["rooms"] and int(m["rooms"]), inside, key) | {"currency": "COP"}
