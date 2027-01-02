@@ -22,6 +22,10 @@ LOW_INCOME = {
     # Left out: "Avenida de la Paz", which portals join with El Plantinar and El Juncal.
     "ES/Sevilla": ["poligono sur", "la oliva", "letanias", "pajaritos", "amate", "la candelaria", "madre de dios", "tres barrios", "torreblanca",
                    "palmete", "padre pio", "la plata", "rochelambert", "cerezo", "barzola", "poligono norte", "vacie", "bachillera"],
+    # The city's plan for disadvantaged areas (ERACIS+, 2024-2028). No list for Zaragoza, where the poorest district is only about a fifth below
+    # the average, nor for Santander, where only press reports with income data up to 2018 turned up.
+    "ES/Málaga": ["palma palmilla", "la palma", "la palmilla", "campanillas", "asperones", "castanetas", "dos hermanas", "nuevo san andres",
+                  "el torcal", "la corta", "cruz verde", "lagunillas", "trinidad", "perchel"],
     # Top of the vulnerability ranking by the city and the UC3M (2017-2018), with all of Puente de Vallecas; Pradolongo also by INE income.
     "ES/Madrid": ["puente de vallecas", "san diego", "entrevias", "portazgo", "numancia", "palomeras bajas", "palomeras sureste",
                   "san cristobal", "san andres", "pradolongo", "zofio"],
@@ -39,7 +43,7 @@ LOW_INCOME = {
 }
 LOW_INCOME_TEXT = ("The district is, at least partly, on an official list of disadvantaged areas or among those with the lowest income in its city. "
                    "Visit it by day and by night; letting and reselling can be harder.")
-FULL = {"Bilbao": "Bilbao, Bizkaia", "San Sebastián": "Donostia-San Sebastián, Gipuzkoa", "Vitoria": "Vitoria-Gasteiz, Álava"}
+FULL = {"Santander": "Santander, Cantabria", "Bilbao": "Bilbao, Bizkaia", "San Sebastián": "Donostia-San Sebastián, Gipuzkoa", "Vitoria": "Vitoria-Gasteiz, Álava"}
 TOWN = {"Valencia": {"valencia"}, "Alicante": {"alicante", "alicante / alacant", "alicante/alacant"}}
 # Basque cities, in either language or both. The provinces have other names.
 _BASQUE = {"San Sebastián": r"(?:donostia|san sebastian)(?:\W+(?:donostia|san sebastian))?", "Vitoria": r"(?:vitoria|gasteiz)(?:\W+gasteiz)?", "Bilbao": r"bilbao|bilbo"}

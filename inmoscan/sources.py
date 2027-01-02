@@ -180,7 +180,7 @@ class Idealista:
     env = ("IDEALISTA_KEY", "IDEALISTA_SECRET")
     countries = {"ES"}
     centers = {"Madrid": "40.4168,-3.7038", "Valencia": "39.4699,-0.3763", "Alicante": "38.3452,-0.4810",
-               "Murcia": "37.9922,-1.1307", "Almería": "36.8340,-2.4637", "Sevilla": "37.3891,-5.9845", "Bilbao": "43.2630,-2.9350", "San Sebastián": "43.3183,-1.9812", "Vitoria": "42.8467,-2.6716"}
+               "Murcia": "37.9922,-1.1307", "Almería": "36.8340,-2.4637", "Sevilla": "37.3891,-5.9845", "Zaragoza": "41.6488,-0.8891", "Málaga": "36.7213,-4.4214", "Santander": "43.4623,-3.8100", "Bilbao": "43.2630,-2.9350", "San Sebastián": "43.3183,-1.9812", "Vitoria": "42.8467,-2.6716"}
     _token = None
 
     def search(self, country, city, kind, max_eur):

@@ -59,7 +59,7 @@ GUIDE = {
     "Landhäuser können illegal auf nicht bebaubarem Land stehen und lassen sich nicht immer legalisieren.",
     "Eine Steuer von bis zu 100 % für Nichtresidenten von außerhalb der EU wurde vorgeschlagen, ist nach letztem Stand aber kein Gesetz. Vor der Unterschrift erneut prüfen.",
     "Nichtresidenten zahlen jährlich Steuer auf eine Wohnung, die sie nicht vermieten.",
-    "Regierungsportal: Steuern beim Kauf", "Kauf durch Nichtresidenten, NIE und Golden Visa", "Sevilla: benachteiligte Gebiete", "INE: Einkommen nach Vierteln, 2026", "Madrid: benachteiligte Viertel", "Valencia: gefährdete Gebiete, 2022", "Alicante: Plan für die nördlichen Viertel", "Murcia: Projekte in gefährdeten Vierteln", "Bilbao: Einkommen nach Vierteln, 2023", "ITP 2026 nach Region", "ITP im Baskenland"],
+    "Regierungsportal: Steuern beim Kauf", "Kauf durch Nichtresidenten, NIE und Golden Visa", "Sevilla: benachteiligte Gebiete", "INE: Einkommen nach Vierteln, 2026", "Málaga: benachteiligte Gebiete", "Madrid: benachteiligte Viertel", "Valencia: gefährdete Gebiete, 2022", "Alicante: Plan für die nördlichen Viertel", "Murcia: Projekte in gefährdeten Vierteln", "Bilbao: Einkommen nach Vierteln, 2023", "ITP 2026 nach Region", "ITP im Baskenland"],
   "es": [
     "España",
     "Los no residentes suelen pagar un 10–15 % adicional. La vivienda usada paga el impuesto de transmisiones (ITP) de la comunidad autónoma, normalmente un 6–10 %; la nueva paga IVA y actos jurídicos documentados.",
@@ -78,7 +78,7 @@ GUIDE = {
     "Las casas de campo pueden ser ilegales si están en suelo rústico, y no siempre se pueden legalizar.",
     "Se propuso un impuesto de hasta el 100 % para no residentes de fuera de la UE, pero según la última información no es ley. Compruébelo antes de firmar.",
     "Los no residentes pagan un impuesto anual por la vivienda que no alquilan.",
-    "Portal del Gobierno: impuestos al comprar", "Compra de no residentes, NIE y golden visa", "Sevilla: zonas desfavorecidas", "INE: renta por barrios, 2026", "Madrid: barrios desfavorecidos", "Valencia: áreas vulnerables, 2022", "Alicante: plan de los barrios de la Zona Norte", "Murcia: actuaciones en barrios vulnerables", "Bilbao: renta por barrios, 2023", "ITP 2026 por comunidad", "ITP en el País Vasco"]},
+    "Portal del Gobierno: impuestos al comprar", "Compra de no residentes, NIE y golden visa", "Sevilla: zonas desfavorecidas", "INE: renta por barrios, 2026", "Málaga: zonas desfavorecidas", "Madrid: barrios desfavorecidos", "Valencia: áreas vulnerables, 2022", "Alicante: plan de los barrios de la Zona Norte", "Murcia: actuaciones en barrios vulnerables", "Bilbao: renta por barrios, 2023", "ITP 2026 por comunidad", "ITP en el País Vasco"]},
 "AR": {"de": [
     "Argentinien",
     "Die Quellen nennen für den Käufer insgesamt 6–10 %: Notar, Makler und der Anteil an der Stempelsteuer der Provinz.",

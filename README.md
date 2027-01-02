@@ -36,7 +36,7 @@ Spanish and English. Set it up once:
 
 Each Monday it scans the places that are due and keeps the page's offers from the others, with the date they were
 checked. The large places in Spain are due every week and those in Germany every two. Small islands, Hamburg, Hannover, the other
-state capitals added later, all surroundings, Ilmenau, Arnstadt, Sevilla and the Basque capitals are due every four weeks, the twelve largest
+state capitals added later, all surroundings, Ilmenau, Arnstadt, Sevilla, Zaragoza, Málaga, Santander and the Basque capitals are due every four weeks, the twelve largest
 Colombian cities every two weeks, the eight smallest Colombian capitals every eight, everything else every four weeks (`weeks` in `inmoscan/data.py`). That is about 190
 Tavily credits a week, at most 200 and never more than the month's free credits have left. Months with five Mondays use nearly all 1,000. If a scan is incomplete, the run fails and the old page stays.
 The public page (`--export FILE --public`) shows facts and a short description built from keywords in the ad,
@@ -56,7 +56,7 @@ never the ad's own text, and asks search engines not to index it.
 | Mercado Libre API | Argentina, Uruguay, Colombia | `MELI_ACCESS_TOKEN` with search permission |
 | Watched pages | pages you choose | `watch.json`, see `watch.example.json` |
 
-A full scan makes one search per city and type, 256 with one web search source (464 Tavily credits). `MAX_QUERIES` (default 300)
+A full scan makes one search per city and type, 262 with one web search source (482 Tavily credits). `MAX_QUERIES` (default 300)
 caps searches per scan. Places are in `inmoscan/data.py`, in order of priority: cities and all islands with towns of their own
 in Germany (17) and Spain (11), the 16 German state capitals with their surroundings (by postcode, `inmoscan/german.py`), the 32 departmental capitals of Colombia, then the other countries. `inmoscan/islands.py`
 says which municipality lies on which Spanish island.
@@ -86,7 +86,7 @@ The index can be days or weeks old.
 - "Newest first" uses the day a scan first saw the offer, then the ad number within its portal. Portals rarely give a date.
 - The estimated rent is the average in `inmoscan/rents.py` (hand-kept, with sources) times the size, for letting by the month.
   It knows neither condition nor exact location, so yields of cheap homes come out too high. Renew the figures about once a year.
-- Sevilla, Madrid, Valencia, Alicante, Murcia and Bilbao: districts on an official list of disadvantaged areas, or with the lowest income
+- Sevilla, Málaga, Madrid, Valencia, Alicante, Murcia and Bilbao: districts on an official list of disadvantaged areas, or with the lowest income
   in the city, carry a warning and are hidden by default (`LOW_INCOME` in `inmoscan/spanish.py`, kept by hand, with its criteria).
   Cheaper than the city as a whole is no good price there. Other places have no such list.
 - Links are not checked: portals refuse automated visits. Each offer also links to a web search for it.
