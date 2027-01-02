@@ -15,12 +15,28 @@ _NUM = r"\d[\d.]*(?:,\d+)?"
 SLUG = {"Alicante": {"alicante-alacant"}, "San Sebastián": {"donostia-san-sebastian", "san-sebastian-donostia", "donostia", "san-sebastian"},
         "Vitoria": {"vitoria-gasteiz", "vitoria"}}
 # The city as it is searched for; "San Sebastián capital" would also bring towns of the same name.
-# Districts that the city runs its plan for disadvantaged areas in (ERACIS), or that are among the 15 with the lowest income
-# in Spain (INE, Indicadores Urbanos 2026). Portals join neighbouring districts, so a name may cover better streets too.
-# Left out: "Avenida de la Paz", which portals join with El Plantinar and El Juncal. Words as parse.plain() writes them.
-LOW_INCOME = {"ES/Sevilla": ["poligono sur", "la oliva", "letanias", "pajaritos", "amate", "la candelaria", "madre de dios", "tres barrios", "torreblanca",
-                             "palmete", "padre pio", "la plata", "rochelambert", "cerezo", "barzola", "poligono norte", "vacie", "bachillera"]}
-LOW_INCOME_TEXT = ("The district is, at least partly, on the city's list of disadvantaged areas or among those with the lowest income in Spain. "
+# Districts on an official list of disadvantaged areas, or with the lowest income in their city. Portals join neighbouring
+# districts, so a name may cover better streets too. Words as parse.plain() writes them. Reviewed 2027-01-02.
+LOW_INCOME = {
+    # The city's plan for disadvantaged areas (ERACIS) and the 15 poorest areas of Spain (INE, Indicadores Urbanos 2026).
+    # Left out: "Avenida de la Paz", which portals join with El Plantinar and El Juncal.
+    "ES/Sevilla": ["poligono sur", "la oliva", "letanias", "pajaritos", "amate", "la candelaria", "madre de dios", "tres barrios", "torreblanca",
+                   "palmete", "padre pio", "la plata", "rochelambert", "cerezo", "barzola", "poligono norte", "vacie", "bachillera"],
+    # Top of the vulnerability ranking by the city and the UC3M (2017-2018), with all of Puente de Vallecas; Pradolongo also by INE income.
+    "ES/Madrid": ["puente de vallecas", "san diego", "entrevias", "portazgo", "numancia", "palomeras bajas", "palomeras sureste",
+                  "san cristobal", "san andres", "pradolongo", "zofio"],
+    # Over half of the residents in vulnerable areas (city report, 2022). Left out: the villages, where distance to services counts as well,
+    # and Benicalap, Malva-rosa and El Cabanyal, which are at the limit or only affected in part.
+    "ES/Valencia": ["natzaret", "nazaret", "tres forques", "fontsanta", "fuensanta", "ciutat fallera", "el calvari", "la torre", "sant marcel li",
+                    "san marcelino", "na rovella", "fonteta de sant lluis", "orriols", "torrefiel", "creu coberta", "benimamet"],
+    # The city's plan for its northern districts.
+    "ES/Alicante": ["juan xxiii", "virgen del remedio", "virgen del carmen", "colonia requena", "cuatrocientas viviendas", "sidi ifni", "nou alacant"],
+    # Where the city runs social projects. Portals only name the larger district for Espiritu Santo (Espinardo), Los Rosales (El Palmar) and the Cabezos.
+    "ES/Murcia": ["espiritu santo", "espinardo", "los rosales", "el palmar", "cabezo de torres", "la paz", "el carmen"],
+    # Average personal income under 18,000 euros, city 26,598 (Eustat 2023; Otxarkoaga 2021).
+    "ES/Bilbao": ["iturrigorri", "penascal", "otxarkoaga", "uretamendi", "altamira", "arabella", "san francisco", "san frantzisko"],
+}
+LOW_INCOME_TEXT = ("The district is, at least partly, on an official list of disadvantaged areas or among those with the lowest income in its city. "
                    "Visit it by day and by night; letting and reselling can be harder.")
 FULL = {"Bilbao": "Bilbao, Bizkaia", "San Sebastián": "Donostia-San Sebastián, Gipuzkoa", "Vitoria": "Vitoria-Gasteiz, Álava"}
 TOWN = {"Valencia": {"valencia"}, "Alicante": {"alicante", "alicante / alacant", "alicante/alacant"}}

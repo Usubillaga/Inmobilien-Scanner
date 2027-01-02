@@ -178,7 +178,7 @@ function card(x) {
 const bare = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 function markLowIncome(x) {
   const names = data.low_income?.[`${x.country}/${x.city}`], where = names && ` ${bare(x.place || x.title || "").replace(/[^a-z]+/g, " ")} `;
-  if (!names?.some(n => where.includes(` ${n} `)) || x.risks.includes("low_income")) return x;
+  if (x.rating === "elsewhere" || !names?.some(n => where.includes(` ${n} `)) || x.risks.includes("low_income")) return x;
   return {...x, risks: [...x.risks, "low_income"], rating: x.rating === "good" && !x.zone ? "reason" : x.rating};
 }
 const poor = x => x.risks.includes("low_income");
