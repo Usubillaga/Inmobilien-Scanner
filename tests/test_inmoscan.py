@@ -722,6 +722,12 @@ def test_every_german_state_capital_and_its_surroundings():
     assert all(a[1] < b[0] for a, b in zip(spans, spans[1:]))  # no postcode belongs to two places
 
 
+def test_low_income_districts_are_on_the_public_page(tmp_path):
+    html = create_app(tmp_path / "a.db").export(for_public=True)
+    assert '"low_income":{"ES/Sevilla":["poligono sur"' in html and 'name="nopoor" checked' in html
+    assert all(p.split("/")[1] in CITIES["ES"] and all(n == parse.plain(n) for n in names) for p, names in spanish.LOW_INCOME.items())
+
+
 def test_tavily_usage(monkeypatch):
     monkeypatch.setenv("TAVILY_API_KEY", "x")
     class Answer:

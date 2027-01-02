@@ -95,6 +95,8 @@ Link not working? Search for this offer|Link geht nicht? Dieses Angebot suchen|�
 All places|Alle Orte|Todos los lugares
 Islands, {c}|Inseln, {c}|Islas, {c}
 The district is mostly estrato 4 to 6. Ask for the estrato of this home.|Das Viertel hat überwiegend Estrato 4 bis 6. Fragen Sie nach dem Estrato dieser Immobilie.|El barrio es sobre todo de estrato 4 a 6. Pregunte por el estrato de esta vivienda.
+In districts with very low income (Sevilla)|In Vierteln mit sehr niedrigem Einkommen (Sevilla)|En barrios de renta muy baja (Sevilla)
+The district is, at least partly, on the city's list of disadvantaged areas or among those with the lowest income in Spain. Visit it by day and by night; letting and reselling can be harder.|Das Viertel steht zumindest teilweise auf der Liste benachteiligter Gebiete der Stadt oder gehört zu denen mit dem niedrigsten Einkommen in Spanien. Sehen Sie es sich bei Tag und bei Nacht an; Vermieten und Weiterverkaufen können schwieriger sein.|El barrio está, al menos en parte, en la lista municipal de zonas desfavorecidas o entre los de menor renta de España. Visítelo de día y de noche; alquilar y revender puede ser más difícil.
 Needs renovation|Sanierungsbedürftig|Necesita reforma
 Checked {date}|Geprüft am {date}|Revisado el {date}
 Portal results page|Ergebnisseite eines Portals|Página de resultados de un portal

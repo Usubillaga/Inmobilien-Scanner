@@ -15,6 +15,13 @@ _NUM = r"\d[\d.]*(?:,\d+)?"
 SLUG = {"Alicante": {"alicante-alacant"}, "San Sebastián": {"donostia-san-sebastian", "san-sebastian-donostia", "donostia", "san-sebastian"},
         "Vitoria": {"vitoria-gasteiz", "vitoria"}}
 # The city as it is searched for; "San Sebastián capital" would also bring towns of the same name.
+# Districts that the city runs its plan for disadvantaged areas in (ERACIS), or that are among the 15 with the lowest income
+# in Spain (INE, Indicadores Urbanos 2026). Portals join neighbouring districts, so a name may cover better streets too.
+# Left out: "Avenida de la Paz", which portals join with El Plantinar and El Juncal. Words as parse.plain() writes them.
+LOW_INCOME = {"ES/Sevilla": ["poligono sur", "la oliva", "letanias", "pajaritos", "amate", "la candelaria", "madre de dios", "tres barrios", "torreblanca",
+                             "palmete", "padre pio", "la plata", "rochelambert", "cerezo", "barzola", "poligono norte", "vacie", "bachillera"]}
+LOW_INCOME_TEXT = ("The district is, at least partly, on the city's list of disadvantaged areas or among those with the lowest income in Spain. "
+                   "Visit it by day and by night; letting and reselling can be harder.")
 FULL = {"Bilbao": "Bilbao, Bizkaia", "San Sebastián": "Donostia-San Sebastián, Gipuzkoa", "Vitoria": "Vitoria-Gasteiz, Álava"}
 TOWN = {"Valencia": {"valencia"}, "Alicante": {"alicante", "alicante / alacant", "alicante/alacant"}}
 # Basque cities, in either language or both. The provinces have other names.

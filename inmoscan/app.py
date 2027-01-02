@@ -16,6 +16,7 @@ from .rents import RENTS
 from .scan import Scanner
 from .score import estratos, rate
 from .sources import active
+from .spanish import LOW_INCOME, LOW_INCOME_TEXT
 
 
 GUIDES = {c: GUIDES[c] for c in CITIES}  # the page lists countries by priority
@@ -46,7 +47,7 @@ def create_app(path, demo=False):
             lo, hi = GUIDES[x["country"]]["costs"]
             x["total_eur"] = [x["price_eur"] * (1 + p / 100) for p in (lo, hi)] if x["price_eur"] else None
             x.update({"features": [], "year": None} if x["overview"] else describe(x))
-        return dict(listings=rows, risks=RISK_TEXT, texts=TEXTS, updated=max((x["last_seen"] for x in rows), default=None),
+        return dict(listings=rows, risks=RISK_TEXT | {"low_income": LOW_INCOME_TEXT}, low_income=LOW_INCOME, texts=TEXTS, updated=max((x["last_seen"] for x in rows), default=None),
                     scanned=db.get("scanned")[0] or {}, islands=sorted(islands.ALL), regions=REGION, rents=RENTS, estratos=said, status=scanner.status, demo=demo, sources=[s.name for s in ready],
                     missing=[{"name": s.name, "env": s.env} for s in missing])
 
@@ -62,7 +63,7 @@ def create_app(path, demo=False):
         """
         content = payload((keep or {}).get("estratos"))
         if for_public:
-            content = {k: content[k] for k in ("risks", "texts", "updated", "scanned", "islands", "regions", "rents", "estratos", "demo")} | {
+            content = {k: content[k] for k in ("risks", "texts", "updated", "scanned", "islands", "regions", "rents", "low_income", "estratos", "demo")} | {
                 "listings": [public(x) for x in content["listings"]], "status": {"errors": []}, "sources": []}
             if keep:
                 content = merge(content, keep, CITIES, time.time())

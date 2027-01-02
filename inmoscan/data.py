@@ -126,6 +126,8 @@ GUIDES = {
         "sources": [
             ("Government portal: taxes when buying", "https://administracion.gob.es/pag_Home/es/Tu-espacio-europeo/derechos-obligaciones/ciudadanos/residencia/compraventa-bienes-inmuebles/impuestos.html"),
             ("Non-resident purchase, NIE and golden visa", "https://wiki.private.law/en/spain-property-purchase"),
+            ("Sevilla: disadvantaged areas", "https://www.sevilla.org/eracis/plan-local/plan-local-para-la-cohesion-e-inclusion-social-ciudad-de-sevilla-2024-2028.pdf"),
+            ("INE: income by district, 2026", "https://www.ine.es/dyngs/Prensa/UA2026.htm"),
             ("ITP 2026 by region", "https://www.gibobs.com/blog/itp-2026/"),
             ("ITP in the Basque Country", "https://infoitp.es/pais-vasco/"),
         ],

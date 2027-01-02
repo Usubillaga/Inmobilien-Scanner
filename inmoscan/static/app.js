@@ -173,6 +173,15 @@ function card(x) {
   return li;
 }
 
+// Districts on an official list of low-income areas. Their homes are cheap for that reason,
+// so being cheaper than the rest of the city does not make a good price there.
+const bare = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+function markLowIncome(x) {
+  const names = data.low_income?.[`${x.country}/${x.city}`], where = names && ` ${bare(x.place || x.title || "").replace(/[^a-z]+/g, " ")} `;
+  if (!names?.some(n => where.includes(` ${n} `)) || x.risks.includes("low_income")) return x;
+  return {...x, risks: [...x.risks, "low_income"], rating: x.rating === "good" && !x.zone ? "reason" : x.rating};
+}
+const poor = x => x.risks.includes("low_income");
 const needsWork = x => x.risks.includes("renovation");
 const doubtful = x => x.rating === "suspicious" || x.rating === "reason";
 const yieldRank = x => { const y = rent(x)?.year ?? -1; return y > HIGH_YIELD ? HIGH_YIELD - y : y < 0 ? -99 : y; };
@@ -254,7 +263,7 @@ function render() {
     (!f.place.value || f.place.value === `${x.country}/${x.city}`) &&
     (mine || (show === "leads" ? !x.price : x.price && (x.price_eur == null || (x.price_eur >= min && x.price_eur <= (x.country === "CO" ? maxCo : max))))) &&
     (show !== "good" || x.rating === "good"));
-  const list = found.filter(x => mine || !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length) && !(f.nowork.checked && needsWork(x)) && !(f.nolist.checked && !direct(x)) && !(f.noold.checked && old(x)))
+  const list = found.filter(x => mine || !(f.nosuspicious.checked && x.rating === "suspicious") && !(f.nowarnings.checked && x.risks.length) && !(f.nowork.checked && needsWork(x)) && !(f.nopoor.checked && poor(x)) && !(f.nolist.checked && !direct(x)) && !(f.noold.checked && old(x)))
     .sort(SORT[f.sort.value]);
   if (f.arrange.value || f.place.value || mine) {
     $("results").replaceChildren(...list.slice(0, shown).map(card));
@@ -312,7 +321,7 @@ async function load() {
   data = window.SNAPSHOT || await (await fetch("/api/data")).json();
   if (window.SNAPSHOT) $("scan").hidden = true;
   // The public page leaves out empty fields.
-  data.listings = data.listings.map(x => ({risks: [], features: [], ...x}));
+  data.listings = data.listings.map(x => ({risks: [], features: [], ...x})).map(markLowIncome);
   rankAds();
   newest = data.listings.reduce((m, x) => Math.max(m, adNumber(x) || 0), 0);
   errors(data.status.errors);
