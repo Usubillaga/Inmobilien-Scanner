@@ -514,6 +514,22 @@ def test_ciencuadras_and_properati():
     assert colombia("https://www.properati.com.co/s/san-andres", own_title, "San Andrés") == []  # flat or house unknown
 
 
+def test_a_list_of_the_cheapest_offers_is_no_yardstick():
+    es = {"country": "ES", "city": "Zaragoza"}
+    cheap = [listing(f"yaencontre.com/venta/pisos/zaragoza/distrito-delicias/e-baratos#offer-{i}", 50000 + i * 1000, title="Piso en Delicias, Zaragoza", **es) for i in range(9)]
+    rows = rate([listing(f"yaencontre.com/a{i}", 120000 + i * 1000, title="Piso en Centro, Zaragoza", **es) for i in range(8)] + cheap)
+    assert {r["rating"] for r in rows if "baratos" in r["url"]} == {"suspicious"} and rows[-1]["zone"] is None
+    assert {r["rating"] for r in rate(cheap)} == {"normal"}
+
+
+def test_pisos_names_santander_without_capital():
+    def inside(place, city):
+        text = f"189.000 €\nPiso en venta en calle Alta\n{place}\n3 habs. 1 baño 70 m²\n"
+        return [x["in_city"] for x in spanish.offers({"url": "https://www.pisos.com/venta/pisos-x/", "title": "", "raw_content": text}, city)]
+    assert inside("General Dávila (Santander)", "Santander") == [True] and inside("Renedo (Piélagos)", "Santander") == [False]
+    assert inside("Centro (Zaragoza)", "Zaragoza") == [False]
+
+
 def test_colombian_offers_compare_within_the_district():
     rows = rate([listing(f"a{i}", 100000 + i * 1000, title="Casa en Lili, Cali", country="CO", city="Cali") for i in range(8)])
     assert rows[0]["zone"] == "Lili"

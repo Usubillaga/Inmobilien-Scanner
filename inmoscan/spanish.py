@@ -7,7 +7,7 @@ import re
 
 from . import islands, links
 from .german import _row
-from .parse import number, plain
+from .parse import PROVINCE, number, plain
 
 PORTALS = ("yaencontre.com", "idealista.com", "pisos.com")
 _NUM = r"\d[\d.]*(?:,\d+)?"
@@ -148,6 +148,8 @@ def _offers(page, city):
         for m, text in [own] if own else _split(_PISOS_LIST, raw):
             name = re.sub(r" en venta(?= en )", "", m["name"].strip())
             town = {"alicante - alacant", "alicante alacant"} if city == "Alicante" else {f"{plain(city)} capital"}
+            if city not in PROVINCE:  # "General Dávila (Santander)": no province has that name
+                town = town | {plain(city)}
             where = plain(m["place"]).strip()
             inside = where in town or any(where.endswith(f"{t})") for t in town)
             if city in _BASQUE:  # "Abando (Distrito Abando. Bilbao)"

@@ -14,6 +14,8 @@ MIN_STATEMENTS, AGREE = 3, 0.75  # ads that must name a district's estrato, and 
 GOOD = 0.20        # at least 20% below the median
 # These explain a low price: such an offer is no bargain and no yardstick for others.
 REASONS = {"bare_ownership", "occupied", "leasehold", "possession_only", "auction", "share", "renovation"}
+# A portal's list of only its cheapest offers: fine to show, but as a yardstick it would make a district look cheap.
+CHEAP_LIST = re.compile(r"/(?:e-)?bara(?:to|t)s?(?:[/?#]|$)")
 SUSPICIOUS = 0.50  # so far below that an error, a hidden defect or fraud is likelier
 
 
@@ -100,7 +102,7 @@ def rate(listings, known=None):
         return int(level[-1]) >= 4 if level else x["in_city"] and same(zone_of(x)) in AREAS.get(x["city"], ())
 
     listings = [x for x in listings if x["country"] != "CO" or (not x["overview"] and good_area(x))]
-    groups = defaultdict(dict)
+    groups, cheap = defaultdict(dict), defaultdict(dict)
     for x in listings:
         x["eur_m2"] = None
         if x["price_eur"] and x["area"] and not x["overview"]:
@@ -108,7 +110,10 @@ def rate(listings, known=None):
         if x["eur_m2"] and x["in_city"] and not REASONS & set(x["risks"]):
             # The same flat on three portals must count once.
             for zone in {None, same(zone_of(x)), level_near(x)}:
-                groups[x["country"], x["city"], x["type"], zone][round(x["price_eur"], -2), round(x["area"])] = x["eur_m2"]
+                (cheap if CHEAP_LIST.search(x["url"]) else groups)[x["country"], x["city"], x["type"], zone][round(x["price_eur"], -2), round(x["area"])] = x["eur_m2"]
+    for key, comps in cheap.items():  # better than nothing where a city has too few others
+        if key[3] is None and len(groups.get(key, {})) < MIN_COMPARABLES:
+            groups[key] = comps | groups.get(key, {})
     for x in listings:
         place = x["country"], x["city"], x["type"]
         level, x["zone"] = level_near(x), zone_of(x)
