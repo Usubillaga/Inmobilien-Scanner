@@ -5,7 +5,7 @@ import pytest
 
 from inmoscan import colombian, german, parse, publish, scan, sources, spanish
 from inmoscan.app import create_app
-from inmoscan.data import CITIES, GUIDES, weeks
+from inmoscan.data import CITIES, GUIDES, REGION, weeks
 from inmoscan.db import DB
 from inmoscan.rents import RENTS
 from inmoscan.score import rate
@@ -427,7 +427,7 @@ def test_only_due_places_are_scanned(monkeypatch):
     day = 86400
     assert scan.due({p: now - 3 * day for p in every}, 200, now) == []
     week = scan.due({p: now - 7 * day for p in every}, 200, now)
-    assert ("DE", "Sylt") in week and ("ES", "Mallorca") in week and ("ES", "El Hierro") not in week and ("CO", "Bogotá") not in week
+    assert ("DE", "Sylt") not in week and ("ES", "Mallorca") in week and ("ES", "El Hierro") not in week and ("CO", "Bogotá") not in week
     first = scan.due({}, 200, now)
     assert first[0][0] == "DE" and sum({"DE": 4, "ES": 6, "AR": 4}.get(c, 2) for c, _ in first) <= 200
     # A month of Mondays stays within the free quota and reaches every place.
@@ -708,6 +708,16 @@ def test_surroundings_of_hamburg_and_hannover():
         x, = german.offers({"url": "https://www.kleinanzeigen.de/s-anzeige/haus/1-208-1", "title": "Haus bei Hamburg", "raw_content": ad.format(code)}, city, "house")
         return x["in_city"]
     assert inside("25421", "Hamburg (Umland)") and not inside("25421", "Hamburg") and not inside("20095", "Hamburg (Umland)")
+
+
+def test_every_german_state_capital_and_its_surroundings():
+    for city in ("Berlin Bremen Dresden Düsseldorf Erfurt Hamburg Hannover Kiel Magdeburg Mainz München Potsdam Saarbrücken Schwerin Stuttgart Wiesbaden").split():
+        for name in (city, f"{city} (Umland)"):
+            assert name in CITIES["DE"] and german.POSTCODES[name] and REGION[f"DE/{name}"]
+        assert f"{city} (Umland)" in german.TOWNS
+    assert set(german.POSTCODES) == set(CITIES["DE"])
+    spans = sorted((lo, hi, city) for city, codes in german.POSTCODES.items() for lo, hi in codes)
+    assert all(a[1] < b[0] for a, b in zip(spans, spans[1:]))  # no postcode belongs to two places
 
 
 def test_tavily_usage(monkeypatch):

@@ -12,6 +12,9 @@ _FX = {"EUR": 1, "USD": 1.054, "COP": 3684, "ARS": 1559 * 1.054}
 _OM = "https://www.ohne-makler.net/mietspiegel/"
 _IP = "https://www.immoportal.com/mietspiegel/"
 _IS24 = "https://www.immobilienscout24.de/unternehmen/news-medien/news/default-title/die-stadt-zieht-mietnachfrage-in-metropolen-und-grossstaedten-steigt-deutlich-die-mieten-bleiben-stabil/"
+_IMMOWELT = "https://www.immowelt.de/ratgeber/news/mietpreise-aktuell-berlin-bremst-beim-mietanstieg-hamburg-und-frankfurt-ziehen-deutlich-an"
+_Q2 = "https://www.immowelt.de/ratgeber/news/mieten-steigen-schneller-als-die-inflation-bis-zu-200-euro-mehr-im-monat"
+_RANKING = "https://www.miet-check.de/Mietblog/2026/07/28/mietpreise-deutschland-2026-staedte-ranking/"
 _IDEALISTA = "https://www.idealista.com/sala-de-prensa/informes-precio-vivienda/alquiler/report/"
 _OCTOBER = "https://www.idealista.com/news/inmobiliario/vivienda/2026/11/03/921672-el-precio-del-alquiler-en-espana-sube-un-5-6-anual-en-octubre"
 _APRIL = "https://www.idealista.com/news/inmobiliario/vivienda/2026/05/04/895592-el-precio-del-alquiler-sube-un-5-2-interanual-en-abril-el-repunte-mas-moderado"
@@ -45,6 +48,30 @@ _RENTS = {
     "DE/Föhr": (14.55, "EUR", "Wyk auf Föhr", _OM + "schleswig-holstein/wyk-fohr/"),
     "DE/Sylt": (19.80, "EUR", "List auf Sylt", "https://www.miet-check.de/mietspiegel/list_sylt/"),
     "DE/Norderney": (8.41, "EUR", "Norderney", "https://www.miete-aktuell.de/mietspiegel/Norderney/Norderney/"),
+    "DE/Kiel": (10.76, "EUR", "Kiel", _IP + "kiel"),
+    "DE/Kiel (Umland)": (10.27, "EUR", "Preetz", _OM + "schleswig-holstein/preetz/"),
+    "DE/Schwerin": (10.59, "EUR", "Schwerin", _OM + "mecklenburg-vorpommern/schwerin/"),
+    "DE/Schwerin (Umland)": (8.53, "EUR", "Ludwigslust", _OM + "mecklenburg-vorpommern/ludwigslust/"),
+    "DE/Bremen": (10.54, "EUR", "Bremen", _IMMOWELT),
+    "DE/Bremen (Umland)": (9.73, "EUR", "Delmenhorst", _OM + "niedersachsen/delmenhorst/"),
+    "DE/Dresden": (9.59, "EUR", "Dresden", _IMMOWELT),
+    "DE/Dresden (Umland)": (11.07, "EUR", "Radebeul", _OM + "sachsen/radebeul/"),
+    "DE/Saarbrücken": (9.74, "EUR", "Saarbrücken", "https://mietspiegeltabelle.de/mietspiegel-saarbruecken/"),
+    "DE/Saarbrücken (Umland)": (7.6, "EUR", "Völklingen", _OM + "saarland/volklingen/"),
+    "DE/Potsdam": (13.52, "EUR", "Potsdam", _IP + "potsdam"),
+    "DE/Potsdam (Umland)": (13.71, "EUR", "Werder (Havel)", _OM + "brandenburg/werder-havel/"),
+    "DE/Mainz": (14.96, "EUR", "Mainz", _RANKING),
+    "DE/Mainz (Umland)": (12.08, "EUR", "Landkreis Mainz-Bingen", _OM + "rheinland-pfalz/kreis-mainz-bingen/"),
+    "DE/Wiesbaden": (14.45, "EUR", "Wiesbaden", _RANKING),
+    "DE/Wiesbaden (Umland)": (11.71, "EUR", "Rheingau-Taunus-Kreis", _OM + "hessen/kreis-rheingau-taunus-kreis/"),
+    "DE/Düsseldorf": (14.08, "EUR", "Düsseldorf", _Q2),
+    "DE/Düsseldorf (Umland)": (12.09, "EUR", "Neuss", _OM + "nordrhein-westfalen/neuss/"),
+    "DE/Stuttgart": (15.16, "EUR", "Stuttgart", _Q2),
+    "DE/Stuttgart (Umland)": (14.09, "EUR", "Landkreis Esslingen", _OM + "baden-wurttemberg/kreis-esslingen/"),
+    "DE/München": (19.68, "EUR", "München", _RANKING),
+    "DE/München (Umland)": (19.46, "EUR", "Dachau", _OM + "bayern/dachau/"),
+    "DE/Berlin (Umland)": (13.9, "EUR", "Bernau bei Berlin", _OM + "brandenburg/bernau-berlin/"),
+    "DE/Erfurt (Umland)": (7.06, "EUR", "Gotha", _OM + "thuringen/gotha/"),
     "ES/Madrid": (23.4, "EUR", "Madrid", _OCTOBER),
     "ES/Valencia": (16.5, "EUR", "Valencia", _OCTOBER),
     "ES/Murcia": (9.9, "EUR", "Murcia", _IDEALISTA),

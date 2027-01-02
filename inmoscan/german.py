@@ -22,6 +22,26 @@ POSTCODES = {
     "Hamburg (Umland)": [(21217, 21279), (21423, 21423), (21435, 21435), (21465, 21465), (21502, 21529), (21614, 21614), (21629, 21629),
                          (22844, 22969), (24558, 24568), (25335, 25337), (25421, 25499)],
     "Hannover (Umland)": [(30823, 30989), (31275, 31275), (31303, 31319), (31515, 31515), (31535, 31535), (31832, 31832)],
+    "Kiel": [(24103, 24159)], "Stuttgart": [(70173, 70629)], "München": [(80331, 81929)], "Potsdam": [(14467, 14482)], "Bremen": [(28195, 28779)],
+    "Wiesbaden": [(55246, 55246), (55252, 55252), (65183, 65207)], "Mainz": [(55116, 55131)], "Schwerin": [(19053, 19063)],
+    "Düsseldorf": [(40210, 40629)], "Saarbrücken": [(66111, 66133)], "Dresden": [(1067, 1328), (1465, 1465)],
+    "Kiel (Umland)": [(24211, 24259), (24340, 24340), (24582, 24582), (24768, 24768), (24782, 24782)],
+    "Stuttgart (Umland)": [(70734, 70839), (71032, 71069), (71229, 71229), (71254, 71254), (71332, 71336), (71364, 71364), (71384, 71404),
+                           (71634, 71642), (71686, 71686), (73728, 73734), (73760, 73770)],
+    "München (Umland)": [(82008, 82067), (82110, 82223), (82256, 82256), (82319, 82319), (85221, 85221), (85354, 85356), (85375, 85375),
+                         (85386, 85386), (85435, 85435), (85521, 85662), (85716, 85774)],
+    "Berlin (Umland)": [(14513, 14513), (14612, 14656), (14974, 14979), (15344, 15345), (15366, 15370), (15537, 15537), (15562, 15569),
+                        (15711, 15758), (15827, 15834), (16321, 16356), (16515, 16515), (16540, 16567), (16727, 16727), (16761, 16761)],
+    "Potsdam (Umland)": [(14532, 14558)],
+    "Bremen (Umland)": [(27711, 27726), (27749, 27755), (27777, 27777), (28790, 28879)],
+    "Wiesbaden (Umland)": [(65232, 65239), (65307, 65307), (65329, 65347), (65366, 65399), (65439, 65439), (65510, 65529), (65719, 65719), (65795, 65795)],
+    "Mainz (Umland)": [(55218, 55218), (55257, 55299), (55411, 55413)],
+    "Schwerin (Umland)": [(19065, 19089), (19205, 19205), (19230, 19230), (19288, 19288)],
+    "Düsseldorf (Umland)": [(40667, 40885), (41460, 41472), (41539, 41542), (41564, 41564), (42489, 42489), (42579, 42579), (42781, 42781)],
+    "Saarbrücken (Umland)": [(66265, 66352), (66386, 66386), (66399, 66399)],
+    "Dresden (Umland)": [(1445, 1458), (1468, 1477), (1640, 1640), (1662, 1665), (1689, 1689), (1705, 1705), (1723, 1737), (1796, 1796), (1809, 1809)],
+    "Magdeburg (Umland)": [(39164, 39179), (39217, 39221), (39245, 39249), (39288, 39291), (39326, 39326), (39340, 39340)],
+    "Erfurt (Umland)": [(99100, 99198), (99610, 99610), (99867, 99869)],
     # 17438 (Wolgast) and 17440 are left out: they are mostly mainland.
     "Rügen": [(18528, 18528), (18546, 18546), (18551, 18556), (18569, 18586), (18609, 18609)],
     "Usedom": [(17406, 17406), (17419, 17429), (17449, 17459)], "Hiddensee": [(18565, 18565)],
@@ -31,7 +51,14 @@ POSTCODES = {
     "Spiekeroog": [(26474, 26474)], "Wangerooge": [(26486, 26486)],
 }
 # Towns to search for where the place is a city's surroundings.
-TOWNS = {"Hamburg (Umland)": "Pinneberg Norderstedt Ahrensburg Seevetal Umland Hamburg", "Hannover (Umland)": "Garbsen Langenhagen Laatzen Lehrte Region Hannover"}
+TOWNS = {"Hamburg (Umland)": "Pinneberg Norderstedt Ahrensburg Seevetal Umland Hamburg", "Hannover (Umland)": "Garbsen Langenhagen Laatzen Lehrte Region Hannover",
+         "Kiel (Umland)": "Preetz Schwentinental Eckernförde Rendsburg Umland Kiel", "Stuttgart (Umland)": "Esslingen Ludwigsburg Böblingen Waiblingen Region Stuttgart",
+         "München (Umland)": "Dachau Freising Fürstenfeldbruck Erding Umland München", "Berlin (Umland)": "Bernau Oranienburg Falkensee Königs Wusterhausen Umland Berlin",
+         "Potsdam (Umland)": "Werder Havel Beelitz Michendorf Stahnsdorf Umland Potsdam", "Bremen (Umland)": "Delmenhorst Achim Stuhr Osterholz-Scharmbeck Umland Bremen",
+         "Wiesbaden (Umland)": "Taunusstein Idstein Eltville Hochheim Umland Wiesbaden", "Mainz (Umland)": "Ingelheim Bingen Nieder-Olm Bodenheim Umland Mainz",
+         "Schwerin (Umland)": "Hagenow Gadebusch Ludwigslust Crivitz Umland Schwerin", "Düsseldorf (Umland)": "Neuss Ratingen Hilden Mettmann Umland Düsseldorf",
+         "Saarbrücken (Umland)": "Völklingen St. Ingbert Sulzbach Püttlingen Umland Saarbrücken", "Dresden (Umland)": "Radebeul Freital Pirna Meißen Umland Dresden",
+         "Magdeburg (Umland)": "Schönebeck Burg Wolmirstedt Haldensleben Umland Magdeburg", "Erfurt (Umland)": "Gotha Sömmerda Umland Erfurt"}
 _NUM = r"\d[\d.]*(?:,\d+)?"
 # "99.000 € 1.707 €/m² Wohnung zum Kauf 2 Zimmer · 58 m² · EG Ebersdorf, Chemnitz (09131) ..."
 _IMMOWELT = re.compile(

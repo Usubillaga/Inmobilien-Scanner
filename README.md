@@ -35,8 +35,8 @@ Spanish and English. Set it up once:
    or name places to scan only those.
 
 Each Monday it scans the places that are due and keeps the page's offers from the others, with the date they were
-checked. The large places in Germany and Spain are due every week, small islands, Hamburg, Hannover, their
-surroundings, Ilmenau, Arnstadt and the Basque capitals every four weeks, the twelve largest
+checked. The large places in Spain are due every week and those in Germany every two. Small islands, Hamburg, Hannover, the other
+state capitals added later, all surroundings, Ilmenau, Arnstadt and the Basque capitals are due every four weeks, the twelve largest
 Colombian cities every two weeks, the eight smallest Colombian capitals every eight, everything else every four weeks (`weeks` in `inmoscan/data.py`). That is about 190
 Tavily credits a week, at most 200 and never more than the month's free credits have left. Months with five Mondays use nearly all 1,000. If a scan is incomplete, the run fails and the old page stays.
 The public page (`--export FILE --public`) shows facts and a short description built from keywords in the ad,
@@ -56,9 +56,9 @@ never the ad's own text, and asks search engines not to index it.
 | Mercado Libre API | Argentina, Uruguay, Colombia | `MELI_ACCESS_TOKEN` with search permission |
 | Watched pages | pages you choose | `watch.json`, see `watch.example.json` |
 
-A full scan makes one search per city and type, 204 with one web search source (358 Tavily credits). `MAX_QUERIES` (default 250)
+A full scan makes one search per city and type, 254 with one web search source (458 Tavily credits). `MAX_QUERIES` (default 300)
 caps searches per scan. Places are in `inmoscan/data.py`, in order of priority: cities and all islands with towns of their own
-in Germany (17) and Spain (11), the 32 departmental capitals of Colombia, then the other countries. `inmoscan/islands.py`
+in Germany (17) and Spain (11), the 16 German state capitals with their surroundings (by postcode, `inmoscan/german.py`), the 32 departmental capitals of Colombia, then the other countries. `inmoscan/islands.py`
 says which municipality lies on which Spanish island.
 
 DuckDuckGo is not included: it has no official API for full web results, only unofficial scrapers

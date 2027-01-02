@@ -68,8 +68,8 @@ def due(scanned, credits, now):
             # Two days early is fine: the weekly start time varies.
             late = (now - scanned.get(f"{country}/{city}", 0)) / 86400 - 7 * weeks(country, city)
             if late >= -2:
-                waiting.append((late > 7 * weeks(country, city), weeks(country, city) == 1, country, city))
-    # Long overdue places first, then the weekly ones; otherwise in the order of CITIES.
+                waiting.append((late > 7 * weeks(country, city), country in ("DE", "ES") and weeks(country, city) <= 2, country, city))
+    # Long overdue places first, then the large ones in Germany and Spain; otherwise in the order of CITIES.
     waiting.sort(key=lambda w: (not w[0], not w[1]))
     chosen = []
     for *_, country, city in waiting:
@@ -113,7 +113,7 @@ class Scanner:
             places = [(c, city) for c in countries for city in CITIES[c] if not cities or city in cities]
         jobs = [(s, c, city, kind) for c, city in places
                 for kind in ("apartment", "house") for s in ready if c in s.countries]
-        jobs = jobs[:int(os.environ.get("MAX_QUERIES", 250))]
+        jobs = jobs[:int(os.environ.get("MAX_QUERIES", 300))]
         st["total"] = len(jobs)
         failed, filled, broken = {}, set(), set()
         for s, country, city, kind in jobs:
