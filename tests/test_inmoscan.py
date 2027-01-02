@@ -77,6 +77,8 @@ def test_german_result_lists_and_withdrawn_listings():
     ("Casa de 3 habitaciones en venta en El Molar Madrid, Madrid", "Madrid", False),
     ("Piso en venta calle Clavel 1, Vera", "Almería", False),
     ("Venta casa en Murcia (30161): casa 4 habitaciones 377 m²", "Murcia", True),
+    ("Piso en Montequinto, Dos Hermanas", "Sevilla", False),
+    ("Piso en Triana, Sevilla Capital", "Sevilla", True),
     ("Piso en Oliveros - Altamira, Almería Capital", "Almería", True),
     ("Piso en El Mercat, València ciudad en venta", "Valencia", True),
     ("Apartamento en Laureles, Medellín", "Medellín", True),

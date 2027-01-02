@@ -77,6 +77,7 @@ _RENTS = {
     "ES/Murcia": (9.9, "EUR", "Murcia", _IDEALISTA),
     "ES/Alicante": (12.6, "EUR", "Alicante", _IDEALISTA),
     "ES/Almería": (9.3, "EUR", "Almería", _IDEALISTA),
+    "ES/Sevilla": (13.6, "EUR", "Sevilla", _IDEALISTA),
     "ES/Bilbao": (15.4, "EUR", "Bilbao", _IDEALISTA),
     "ES/San Sebastián": (18.6, "EUR", "San Sebastián", _OCTOBER),
     "ES/Vitoria": (12.6, "EUR", "Vitoria", _IDEALISTA),

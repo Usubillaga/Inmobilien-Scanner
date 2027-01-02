@@ -161,7 +161,7 @@ def is_overview(title, text="", country="ES", url=""):
 
 # Cities that share their name with a province or department: "Chinchón, Madrid"
 # is a village, and comparing it with the capital would make it look like a bargain.
-PROVINCE = {"Valencia", "Alicante", "Murcia", "Almería", "Madrid", "Buenos Aires", "Córdoba",
+PROVINCE = {"Valencia", "Alicante", "Murcia", "Almería", "Madrid", "Sevilla", "Buenos Aires", "Córdoba",
             "Mendoza", "Maldonado", "Salto", "Colonia del Sacramento"}
 ALIAS = {"Ciudad de Panamá": "panama", "Halle (Saale)": "halle", "Colonia del Sacramento": "colonia"}
 
