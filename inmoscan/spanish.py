@@ -32,7 +32,8 @@ LOW_INCOME = {
     # The city's plan for its northern districts.
     "ES/Alicante": ["juan xxiii", "virgen del remedio", "virgen del carmen", "colonia requena", "cuatrocientas viviendas", "sidi ifni", "nou alacant"],
     # Where the city runs social projects. Portals only name the larger district for Espiritu Santo (Espinardo), Los Rosales (El Palmar) and the Cabezos.
-    "ES/Murcia": ["espiritu santo", "espinardo", "los rosales", "el palmar", "cabezo de torres", "la paz", "el carmen"],
+    # La Fama is not on that list: added by choice, as prices are low and an income ranking without a clear source puts it near the bottom.
+    "ES/Murcia": ["espiritu santo", "espinardo", "los rosales", "el palmar", "cabezo de torres", "la paz", "el carmen", "la fama"],
     # Average personal income under 18,000 euros, city 26,598 (Eustat 2023; Otxarkoaga 2021).
     "ES/Bilbao": ["iturrigorri", "penascal", "otxarkoaga", "uretamendi", "altamira", "arabella", "san francisco", "san frantzisko"],
 }
